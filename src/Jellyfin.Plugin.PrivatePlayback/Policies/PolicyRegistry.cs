@@ -22,8 +22,8 @@ public sealed class PolicyRegistry
                 ? GetPolicy(userId)
                 : PlaybackPolicy.Normal;
 
-    internal Guid[] WithoutProgress()
-        => Volatile.Read(ref _snapshot)?.Where(pair => !pair.Value.RememberProgress)
+    internal Guid[] RequiringCleanup()
+        => Volatile.Read(ref _snapshot)?.Where(pair => !pair.Value.Cleanup.IsNormal)
             .Select(pair => pair.Key).ToArray() ?? [];
 
     /// <summary>Gets the effective policy for a user.</summary>

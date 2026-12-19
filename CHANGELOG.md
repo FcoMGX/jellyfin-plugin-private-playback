@@ -2,6 +2,14 @@
 
 All notable changes follow Semantic Versioning. Dates use ISO 8601.
 
+## [2.0.0] - 2026-12-19
+
+- **Breaking change**. Saving a policy permanently erases the playback fields it blocks, including prior watched marks, play counts and dates. Back up first. Schema-1 installations keep their previous cleanup scope until settings are reviewed and saved.
+- Incognito additionally removes and blocks favourites, ratings, likes and per-title audio and subtitle choices. Reject current and legacy item actions and prevent adding items to playlists and collections. Retain active sessions, diagnostics and the temporary queue.
+- Hide supported favourite and list actions and search suggestions in the bundled web client. Keep ordinary accounts and search results available.
+- Show ten users per page. Add first and last controls, clearer descriptions in all 14 languages and a scrollable deletion review, including filtered-out accounts.
+- Test retained media keys with EF Core SQLite and both modern and legacy actions on Jellyfin 12.4.
+
 ## [1.1.0] - 2026-12-19
 
 - Search by name or account ID. Filter by policy, role, account availability and unsaved changes in all 14 languages.

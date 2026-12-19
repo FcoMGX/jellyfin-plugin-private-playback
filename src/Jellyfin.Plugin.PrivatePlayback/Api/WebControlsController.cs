@@ -18,6 +18,6 @@ public sealed class WebControlsController(PolicyRegistry policies, EnforcementSt
     public PlaybackVisibility GetControls()
     {
         var policy = status.IsActive ? policies.ForViewer(User) : PlaybackPolicy.Normal;
-        return new PlaybackVisibility(!policy.RememberWatched, !policy.RememberProgress, !policy.RecordHistory);
+        return new PlaybackVisibility(!policy.RememberWatched, !policy.RememberProgress, !policy.RecordHistory, policy.IsIncognito);
     }
 }

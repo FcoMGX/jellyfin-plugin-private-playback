@@ -20,6 +20,7 @@
                         <span id="privatePlaybackStatusReason" class="fieldDescription"></span>
                     </p>
                     <p id="privatePlaybackPending" hidden role="alert" data-i18n="CleanupPending"></p>
+                    <p id="ppMigration" hidden data-i18n="Migration"></p>
                     <aside id="privatePlaybackReports" hidden>
                         <p data-i18n="ReviewPlugins"></p>
                         <ul></ul>
@@ -67,15 +68,20 @@
                         <ul id="privatePlaybackUsers" aria-labelledby="ppHeading"></ul>
                         <p id="ppEmpty" hidden></p>
                         <nav id="ppPagination" aria-labelledby="ppHeading" hidden>
+                            <button is="emby-button" type="button" class="raised emby-button" id="ppFirst">
+                                <span class="material-icons first_page" aria-hidden="true"></span>
+                            </button>
                             <button is="emby-button" type="button" class="raised emby-button" id="ppPrev">
-                                <span data-i18n="Previous">Previous</span>
+                                <span class="material-icons chevron_left" aria-hidden="true"></span>
                             </button>
                             <output id="ppPage"></output>
                             <button is="emby-button" type="button" class="raised emby-button" id="ppNext">
-                                <span data-i18n="Next">Next</span>
+                                <span class="material-icons chevron_right" aria-hidden="true"></span>
+                            </button>
+                            <button is="emby-button" type="button" class="raised emby-button" id="ppLast">
+                                <span class="material-icons last_page" aria-hidden="true"></span>
                             </button>
                         </nav>
-                        <p class="fieldDescription" data-i18n="DeleteProgress"></p>
                         <footer class="ppActions">
                             <output id="ppPendingCount"></output>
                             <button is="emby-button" type="submit" disabled class="raised button-submit emby-button">
@@ -84,6 +90,19 @@
                         </footer>
                     </form>
                 </section>
+                <dialog id="ppReview" aria-labelledby="ppReviewTitle" aria-describedby="ppReviewWarning">
+                    <h3 id="ppReviewTitle" data-i18n="CleanupTitle">Existing playback data</h3>
+                    <p id="ppReviewWarning" data-i18n="DeleteProgress"></p>
+                    <ul aria-labelledby="ppReviewTitle"></ul>
+                    <form method="dialog" class="ppActions">
+                        <button is="emby-button" type="submit" class="raised emby-button" value="cancel" autofocus>
+                            <span data-i18n="Cancel">Cancel</span>
+                        </button>
+                        <button is="emby-button" type="submit" class="raised button-submit emby-button" value="save">
+                            <span data-i18n="Save">Save</span>
+                        </button>
+                    </form>
+                </dialog>
                 <details class="verticalSection">
                     <summary data-i18n="LimitationTitle">Client limitation</summary>
                     <p data-i18n="LimitationText"></p>

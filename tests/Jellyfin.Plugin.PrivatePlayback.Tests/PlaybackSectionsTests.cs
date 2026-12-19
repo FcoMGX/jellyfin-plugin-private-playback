@@ -69,11 +69,13 @@ public sealed class PlaybackSectionsTests
         var result = new OkObjectResult(entries);
         PlaybackSectionsFilter.Apply(result, "GetMovieRecommendations", new PlaybackPolicy(false, false, true), null);
         Assert.Same(entries, result.Value);
-        PlaybackSectionsFilter.Apply(result, "GetMovieRecommendations", PlaybackPolicy.Incognito, null);
+        PlaybackSectionsFilter.Apply(result, "GetMovieRecommendations", PlaybackPolicy.FullPrivate, null);
         var filtered = Assert.IsType<RecommendationDto[]>(result.Value);
         Assert.Equal(
             [RecommendationType.SimilarToLikedItem, RecommendationType.HasLikedDirector, RecommendationType.HasLikedActor],
             filtered.Select(item => item.RecommendationType));
+        PlaybackSectionsFilter.Apply(result, "GetMovieRecommendations", PlaybackPolicy.Incognito, null);
+        Assert.Empty(Assert.IsType<RecommendationDto[]>(result.Value));
     }
 
     [Fact]
@@ -88,6 +90,46 @@ public sealed class PlaybackSectionsTests
         Assert.Same(data, result.Value);
         PlaybackSectionsFilter.Apply(result, "GetResumeItems", custom, null);
         Assert.Empty(Assert.IsType<QueryResult<BaseItemDto>>(result.Value).Items);
+    }
+
+    [Theory]
+    [InlineData("UserLibraryController", "MarkFavoriteItemLegacy", true)]
+    [InlineData("UserLibraryController", "UpdateUserItemRating", true)]
+    [InlineData("PlaystateController", "MarkUnplayedItem", true)]
+    [InlineData("PlaystateController", "ReportPlaybackStart", false)]
+    [InlineData("ItemsController", "UpdateItemUserData", true)]
+    [InlineData("ItemsController", "GetItems", false)]
+    [InlineData("PlaylistsController", "AddItemToPlaylist", true)]
+    [InlineData("PlaylistsController", "GetPlaylist", false)]
+    [InlineData("CollectionController", "CreateCollection", true)]
+    [InlineData("OtherController", "CreateCollection", false)]
+    public void RestrictsOnlyExplicitItemActions(string type, string method, bool expected)
+        => Assert.Equal(expected, PrivateActionsFilter.Supports("Jellyfin.Api.Controllers." + type, method));
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    public async Task PrivateActionsRespectActorAndEnforcement(bool active, bool incognito, bool blocked)
+    {
+        var user = Guid.NewGuid();
+        var policies = new PolicyRegistry();
+        policies.Publish(new Dictionary<Guid, PlaybackPolicy> { [user] = incognito ? PlaybackPolicy.Incognito : PlaybackPolicy.FullPrivate });
+        var filter = new PrivateActionsFilter(policies, new EnforcementStatus(active, string.Empty, "12.4.0.0"));
+        var http = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("Jellyfin-UserId", user.ToString())]))
+        };
+        var action = new ActionContext(http, new RouteData(), new ControllerActionDescriptor());
+        var executing = new ActionExecutingContext(action, [], new Dictionary<string, object?>(), new object());
+        var called = false;
+        await filter.OnActionExecutionAsync(executing, () =>
+        {
+            called = true;
+            return Task.FromResult(new ActionExecutedContext(action, [], executing.Controller));
+        });
+        Assert.Equal(!blocked, called);
+        Assert.Equal(blocked ? 403 : null, (executing.Result as StatusCodeResult)?.StatusCode);
     }
 
     private interface IFeed

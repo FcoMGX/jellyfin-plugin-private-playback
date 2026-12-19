@@ -58,13 +58,24 @@ api() {
     curl "${args[@]}" "$base_url$path" || fail "$method $path failed"
 }
 
+assert_forbidden() {
+    local method=$1 path=$2 token=$3 data=${4:-} status
+    local args=(-sS --noproxy '*' --connect-timeout 3 --max-time 30 -X "$method"
+        -H "Authorization: MediaBrowser Token=\"$token\"" -o /dev/null -w '%{http_code}')
+    if [[ -n "$data" ]]; then
+        args+=(-H 'Content-Type: application/json' --data "$data")
+    fi
+    status=$(curl "${args[@]}" "$base_url$path")
+    [[ "$status" == 403 ]] || fail "$method $path should be forbidden, got $status"
+}
+
 auth() {
     local username=$1
     local password=$2
     local device_id=$3
     curl -fsS --noproxy '*' --connect-timeout 3 --max-time 30 \
         -H 'Content-Type: application/json' \
-        -H "Authorization: MediaBrowser Client=\"PrivatePlaybackTests\", Device=\"Integration\", DeviceId=\"$device_id\", Version=\"1.1.0\"" \
+        -H "Authorization: MediaBrowser Client=\"PrivatePlaybackTests\", Device=\"Integration\", DeviceId=\"$device_id\", Version=\"2.0.0\"" \
         --data "{\"Username\":\"$username\",\"Pw\":\"$password\"}" \
         "$base_url/Users/AuthenticateByName"
 }
@@ -121,12 +132,8 @@ stop_server() {
 assert_private_baseline() {
     local json=$1
     jq -e \
-        '(.PlaybackPositionTicks // .playbackPositionTicks) == 0
-         and (.Played // .played // false) == false
-         and (.PlayCount // .playCount) == 2
-         and (.LastPlayedDate // .lastPlayedDate) == "2026-01-01T00:00:00.0000000Z"
-         and (.IsFavorite // .isFavorite) == true
-         and (.Rating // .rating) == 9' \
+        '.PlaybackPositionTicks == 0 and .Played == false and .PlayCount == 0
+         and .LastPlayedDate == null and .IsFavorite == false and .Rating == null and .Likes == null' \
         <<<"$json" >/dev/null || fail "protected playback baseline changed"
 }
 
@@ -153,7 +160,7 @@ plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net10.
 version_output=$("$jellyfin_bin_dir/jellyfin" --version 2>&1 || true)
 [[ "$version_output" == *"12.4.0.0"* ]] || fail "Jellyfin must be exactly 12.4.0.0"
 
-plugin_dir="$test_root/data/plugins/Private Playback_1.1.0.0"
+plugin_dir="$test_root/data/plugins/Private Playback_2.0.0.0"
 media_dir="$test_root/media"
 episode_dir="$test_root/television/Integration Show/Season 01"
 mkdir -p "$plugin_dir" "$media_dir" "$episode_dir" "$test_root/config" "$test_root/cache" "$test_root/log"
@@ -235,18 +242,28 @@ private_token_b=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_b")
 normal_token=$(jq -er '.AccessToken // .accessToken' <<<"$normal_auth")
 
 api POST "/UserItems/$item_id/UserData" "$private_token_a" \
-    '{"PlaybackPositionTicks":20000000,"Played":false,"PlayCount":2,"LastPlayedDate":"2026-01-01T00:00:00Z","IsFavorite":false,"Rating":5}' >/dev/null
+    '{"PlaybackPositionTicks":20000000,"Played":true,"PlayCount":2,"LastPlayedDate":"2026-01-01T00:00:00Z","IsFavorite":true,"Rating":9}' >/dev/null
 
 api POST "/UserItems/$item_id/UserData" "$normal_token" \
     '{"PlaybackPositionTicks":400000000,"Played":false,"PlayCount":2,"LastPlayedDate":"2026-01-03T00:00:00Z","IsFavorite":true,"Rating":7}' >/dev/null
 normal_before=$(api GET "/UserItems/$item_id/UserData" "$normal_token")
+api POST "/UserPlayedItems/$episode_one_id" "$private_token_a" >/dev/null
+api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.Played and .IsFavorite and .Rating == 9 and .PlayCount == 2 and .PlaybackPositionTicks > 0' >/dev/null || fail "private seed"
 plugin_configuration=$(jq -cn \
     --arg private_id "$private_id" \
     --arg normal_id "$normal_id" \
-    '{SchemaVersion:1,UserPolicies:[
+    '{SchemaVersion:2,UserPolicies:[
       {UserId:$private_id,LastKnownName:"PrivateUser",Mode:3,RememberProgress:false,RememberWatched:false,RecordHistory:false},
       {UserId:$normal_id,LastKnownName:"NormalUser",Mode:0,RememberProgress:true,RememberWatched:true,RecordHistory:true}
     ]}')
+history_configuration=$(jq '.UserPolicies[0].Mode = 1' <<<"$plugin_configuration")
+api POST "/Plugins/$plugin_id/Configuration" "$admin_token" "$history_configuration" >/dev/null
+api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.Played == false and .IsFavorite and .Rating == 9 and .PlayCount == 0 and .LastPlayedDate == null and .PlaybackPositionTicks == 0' >/dev/null || fail "private history should preserve marks"
+api DELETE "/UserFavoriteItems/$item_id" "$private_token_a" | jq -e '.IsFavorite == false' >/dev/null || fail "private history unmark"
+api POST "/UserFavoriteItems/$item_id" "$private_token_a" | jq -e '.IsFavorite' >/dev/null || fail "private history favourite"
+api POST "/UserItems/$item_id/Rating?likes=true" "$private_token_a" | jq -e '.Likes' >/dev/null || fail "private history like"
+api GET "/UserItems/$episode_one_id/UserData" "$private_token_a" | jq -e '.Played == false and .PlayCount == 0' >/dev/null || fail "old watched episode survived"
+pass "private history immediately clears old playback fields and allows favourite and rating changes"
 api POST "/Plugins/$plugin_id/Configuration" "$admin_token" "$plugin_configuration" >/dev/null
 status=$(api GET '/PrivatePlayback/Status' "$admin_token")
 jq -e '(.IsActive // .isActive) == true and (.ActivityFilterAvailable // .activityFilterAvailable) == true and (.ServerVersion // .serverVersion) == "12.4.0.0"' <<<"$status" >/dev/null \
@@ -255,9 +272,9 @@ jq -e '(.IsActive // .isActive) == true and (.ActivityFilterAvailable // .activi
 [[ "$(api GET "/UserItems/$item_id/UserData" "$normal_token")" == "$normal_before" ]] || fail "policy activation changed a normal user's existing state"
 non_admin_status=$(curl -sS --noproxy '*' --connect-timeout 3 --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: MediaBrowser Token=\"$private_token_a\"" "$base_url/PrivatePlayback/Status")
 [[ "$non_admin_status" == "403" ]] || fail "administrative endpoint accepted a normal user"
-api GET "/Plugins/$plugin_id/1.1.0.0/Image" "$admin_token" | cmp - "$project_root/packaging/private-playback.png" || fail "plugin image unavailable"
+api GET "/Plugins/$plugin_id/2.0.0.0/Image" "$admin_token" | cmp - "$project_root/packaging/private-playback.png" || fail "plugin image unavailable"
 for locale in en-GB es-ES pt-PT it-IT fr-FR ru-RU ja-JP ko-KR zh-TW de-DE hi-IN ar-SA bn-BD ur-PK; do
-    api GET "/web/ConfigurationPage?name=PrivatePlayback.i18n.$locale.json" "$admin_token" | jq -e '.ModeIncognito and .DeleteProgress and .Search and .PendingCount and .NoMatches' >/dev/null || fail "missing locale $locale"
+    api GET "/web/ConfigurationPage?name=PrivatePlayback.i18n.$locale.json" "$admin_token" | jq -e '.ModeIncognito and .DeleteProgress and .Search and .PendingCount and .NoMatches and .First and .Last and .Migration and .ClearPersonalMarks' >/dev/null || fail "missing locale $locale"
 done
 pass "the packaged catalog image and all 14 translations are accessible"
 page=$(api GET '/web/ConfigurationPage?name=Private%20Playback' "$admin_token")
@@ -265,27 +282,40 @@ grep -q 'privatePlaybackConfigurationPage' <<<"$page" || fail "configuration pag
 grep -q 'ppQuery' <<<"$page" || fail "user search was not served"
 api GET '/web/ConfigurationPage?name=PrivatePlayback.config.css' "$admin_token" | cmp - "$project_root/src/Jellyfin.Plugin.PrivatePlayback/Configuration/Web/config.css" || fail "configuration styles unavailable"
 pass "the dashboard serves the user search and scoped configuration stylesheet"
-api GET /PrivatePlayback/Me/Controls "$private_token_a" | jq -e '.HideWatched and .HideResume and .HideHistory' >/dev/null || fail "private watched control"
-api GET /PrivatePlayback/Me/Controls "$normal_token" | jq -e '.HideWatched == false and .HideResume == false and .HideHistory == false' >/dev/null || fail "normal watched control"
-api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 2 and .Rating == 5' >/dev/null || fail "old progress survived activation"
+api GET /PrivatePlayback/Me/Controls "$private_token_a" | jq -e '.HideWatched and .HideResume and .HideHistory and .IsIncognito' >/dev/null || fail "private watched control"
+api GET /PrivatePlayback/Me/Controls "$normal_token" | jq -e '.HideWatched == false and .HideResume == false and .HideHistory == false and .IsIncognito == false' >/dev/null || fail "normal watched control"
+assert_private_baseline "$(api GET "/UserItems/$item_id/UserData" "$private_token_a")"
+jq -e '.CleanupPending == false' <<<"$status" >/dev/null || fail "incomplete deletion"
 api GET "/UserItems/Resume?UserId=$private_id" "$private_token_a" | jq -e '.Items | length == 0' >/dev/null || fail "old progress in Continue Watching"
-pass "activating privacy removes pre-existing progress and keeps other fields"
+pass "Incognito clears existing favourites and likes without affecting a normal user"
 pass "administrative API and configuration page are protected and available"
 
 saved_configuration=$(api GET "/Plugins/$plugin_id/Configuration" "$admin_token")
 jq -e '.UserPolicies[0].Mode == "Incognito" or .UserPolicies[0].Mode == 3' <<<"$saved_configuration" >/dev/null \
     || fail "configured Incognito mode did not round-trip"
-direct_result=$(api POST "/UserItems/$item_id/UserData" "$private_token_a" \
-    '{"PlaybackPositionTicks":80000000,"Played":true,"PlayCount":9,"LastPlayedDate":"2026-02-02T00:00:00Z","IsFavorite":true,"Rating":9}')
-assert_private_baseline "$direct_result"
-manual_result=$(api POST "/UserPlayedItems/$item_id" "$private_token_a")
-assert_private_baseline "$manual_result"
+for path in "/UserItems/$item_id" "/Users/$private_id/Items/$item_id"; do
+    assert_forbidden POST "$path/UserData" "$private_token_a" '{"PlaybackPositionTicks":80000000,"Played":true,"PlayCount":9,"IsFavorite":true,"Rating":9}'
+    assert_forbidden POST "$path/Rating?likes=true" "$private_token_a"
+    assert_forbidden POST "$path/Rating?likes=false" "$private_token_a"
+    assert_forbidden DELETE "$path/Rating" "$private_token_a"
+done
+for path in "/UserFavoriteItems/$item_id" "/Users/$private_id/FavoriteItems/$item_id" "/UserPlayedItems/$item_id" "/Users/$private_id/PlayedItems/$item_id"; do
+    assert_forbidden POST "$path" "$private_token_a"
+    assert_forbidden DELETE "$path" "$private_token_a"
+done
+assert_forbidden POST "/Playlists" "$private_token_a" '{"Name":"Private list"}'
+assert_forbidden POST "/Collections?name=Private" "$private_token_a"
+api DELETE "/UserFavoriteItems/$item_id" "$normal_token" | jq -e '.IsFavorite == false' >/dev/null || fail "normal unmark"
+api POST "/UserFavoriteItems/$item_id" "$normal_token" | jq -e '.IsFavorite' >/dev/null || fail "normal favourite"
+api POST "/UserItems/$item_id/Rating?likes=false" "$normal_token" | jq -e '.Likes == false' >/dev/null || fail "normal rating"
+api POST "/UserItems/$item_id/UserData" "$normal_token" '{"Rating":7}' >/dev/null
+pass "modern and legacy writes are forbidden in Incognito and normal actions still work"
 manual_pids=()
 for index in $(seq 1 8); do
     if (( index % 2 == 0 )); then
-        api POST "/UserPlayedItems/$item_id" "$private_token_a" >/dev/null &
+        assert_forbidden POST "/UserPlayedItems/$item_id" "$private_token_a" >/dev/null &
     else
-        api POST "/UserPlayedItems/$item_id" "$private_token_b" >/dev/null &
+        assert_forbidden POST "/UserPlayedItems/$item_id" "$private_token_b" >/dev/null &
     fi
     manual_pids+=("$!")
 done
@@ -408,13 +438,14 @@ jq -e '(.UserData // .userData).UnplayedItemCount == 1' <<<"$normal_series" >/de
     || fail "normal series aggregate did not change"
 pass "normal user persists progress/manual watched state and updates Continue Watching/Next Up aggregates"
 
-preview=$(api GET "/PrivatePlayback/Users/$private_id/PlaybackData/Preview" "$admin_token")
+api POST "/UserItems/$item_id/UserData" "$admin_token" '{"PlayCount":3,"Played":true,"IsFavorite":true,"Rating":9}' >/dev/null
+preview=$(api GET "/PrivatePlayback/Users/$admin_id/PlaybackData/Preview" "$admin_token")
 jq -e '(.AffectedItemCount // .affectedItemCount) == 1' <<<"$preview" >/dev/null || fail "cleanup preview count was unexpected"
-cleanup_result=$(api POST "/PrivatePlayback/Users/$private_id/PlaybackData/Clear" "$admin_token" '{"Confirmation":"CLEAR_PLAYBACK_DATA"}')
+cleanup_result=$(api POST "/PrivatePlayback/Users/$admin_id/PlaybackData/Clear" "$admin_token" '{"Confirmation":"CLEAR_PLAYBACK_DATA"}')
 jq -e '(.ClearedItemCount // .clearedItemCount) == 1' <<<"$cleanup_result" >/dev/null || fail "cleanup did not clear one item"
-cleanup_again=$(api POST "/PrivatePlayback/Users/$private_id/PlaybackData/Clear" "$admin_token" '{"Confirmation":"CLEAR_PLAYBACK_DATA"}')
+cleanup_again=$(api POST "/PrivatePlayback/Users/$admin_id/PlaybackData/Clear" "$admin_token" '{"Confirmation":"CLEAR_PLAYBACK_DATA"}')
 jq -e '(.ClearedItemCount // .clearedItemCount) == 0' <<<"$cleanup_again" >/dev/null || fail "cleanup was not idempotent"
-private_clean=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
+admin_clean=$(api GET "/UserItems/$item_id/UserData" "$admin_token")
 jq -e \
     '(.PlaybackPositionTicks // .playbackPositionTicks) == 0
      and (.Played // .played // false) == false
@@ -422,7 +453,7 @@ jq -e \
      and (.LastPlayedDate // .lastPlayedDate) == null
      and (.IsFavorite // .isFavorite) == true
      and (.Rating // .rating) == 9' \
-    <<<"$private_clean" >/dev/null || fail "cleanup changed unrelated user data: $private_clean"
+    <<<"$admin_clean" >/dev/null || fail "cleanup changed unrelated user data: $admin_clean"
 private_resume_clean=$(api GET "/UserItems/Resume?UserId=$private_id&Limit=20" "$private_token_a")
 jq -e --arg item "$item_id" 'all((.Items // .items)[]; (.Id // .id) != $item)' <<<"$private_resume_clean" >/dev/null \
     || fail "cleanup left the item in Continue Watching"
@@ -440,7 +471,7 @@ private_auth_a=$(auth PrivateUser private-pass private-device-restart)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
 normal_auth=$(auth NormalUser normal-pass normal-device-restart)
 normal_token=$(jq -er '.AccessToken // .accessToken' <<<"$normal_auth")
-api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3}' >/dev/null
+assert_forbidden POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3}' >/dev/null
 after_restart=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
 jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .played // false) == false and (.PlayCount // .playCount) == 0' <<<"$after_restart" >/dev/null \
     || fail "policy did not survive restart"
@@ -465,7 +496,7 @@ status=$(api GET '/PrivatePlayback/Status' "$admin_token")
 jq -e '.IsActive == false' <<<"$status" >/dev/null || fail "corrupt configuration claims protection"
 private_auth_a=$(auth PrivateUser private-pass private-device-corrupt)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
-api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3}' >/dev/null
+api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3,"IsFavorite":true,"Rating":9}' >/dev/null
 api POST "/UserPlayedItems/$episode_one_id" "$private_token_a" >/dev/null
 wait_for_next_up "$private_id" "$private_token_a" "$series_id" "$episode_two_id" || fail "episode history missing before recovery"
 api GET "/Shows/NextUp?UserId=$private_id" "$private_token_a" | jq -e '.Items | length > 0' >/dev/null || fail "no prior Next Up results"
@@ -481,12 +512,12 @@ mv "$configuration_file.valid" "$configuration_file"
 start_server
 private_auth_a=$(auth PrivateUser private-pass private-device-recovered)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
-api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "old progress survived startup"
-api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":44000000,"Played":false,"PlayCount":4}' >/dev/null
+assert_private_baseline "$(api GET "/UserItems/$item_id/UserData" "$private_token_a")"
+assert_forbidden POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":44000000,"Played":false,"PlayCount":4}' >/dev/null
 for feed in "/Shows/NextUp" "/UserItems/Resume" "/Users/$private_id/Items/Resume"; do
     api GET "$feed" "$private_token_a" | jq -e '.TotalRecordCount == 0 and (.Items | length == 0)' >/dev/null || fail "private playback section was visible"
 done
-wait_for_next_up "$private_id" "$private_token_a" "$series_id" "$episode_two_id" || fail "per-series navigation unavailable"
+wait_for_next_up "$private_id" "$private_token_a" "$series_id" "$episode_one_id" || fail "per-series navigation unavailable"
 normal_auth=$(auth NormalUser normal-pass normal-device-recovered)
 normal_token=$(jq -er '.AccessToken // .accessToken' <<<"$normal_auth")
 for feed in "/Shows/NextUp" "/UserItems/Resume"; do
@@ -494,17 +525,17 @@ for feed in "/Shows/NextUp" "/UserItems/Resume"; do
 done
 pass "private Next Up and resume feeds hidden, normal feeds and per-series navigation preserved"
 for route in "/UserPlayedItems/$item_id" "/Users/$private_id/PlayedItems/$item_id"; do
-    api DELETE "$route" "$private_token_a" | jq -e '.Played == true and .PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "unwatch changed protected data"
+    assert_forbidden DELETE "$route" "$private_token_a"
 done
 api GET "/UserItems/Resume?UserId=$private_id" "$private_token_a" | jq -e '.Items | length == 0' >/dev/null || fail "direct progress update restored Continue Watching"
 pass "direct resume and both current and legacy unwatch requests leave protected history unchanged"
 recovered_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
-jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .played // false) == true and (.PlayCount // .playCount) == 3' <<<"$recovered_result" >/dev/null \
+jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .played // false) == false and (.PlayCount // .playCount) == 0' <<<"$recovered_result" >/dev/null \
     || fail "restored policy did not resume protection"
-pass "restoring valid configuration clears resume positions and protects existing history"
+pass "restoring valid configuration clears progress, watched status, history, favourites and ratings"
 
 stop_server
-grep -q 'Loaded plugin: Private Playback 1.1.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
+grep -q 'Loaded plugin: Private Playback 2.0.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
 if grep -Eqi 'Private Playback.*(malfunctioned|failed to load|unhandled)' "$test_root"/server-console-*.log; then
     fail "plugin-related startup error found in logs"
 fi
@@ -516,7 +547,7 @@ if grep -q 'Loaded plugin: Private Playback' "$test_root/server-console-$run_num
 fi
 private_auth_a=$(auth PrivateUser private-pass private-device-uninstalled)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
-api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .Played == true and .PlayCount == 3' >/dev/null || fail "protected state was masked instead of persisted"
+assert_private_baseline "$(api GET "/UserItems/$item_id/UserData" "$private_token_a")"
 pass "protected state verified after restart without the plugin"
 api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":550000000,"Played":true,"PlayCount":5}' >/dev/null
 uninstalled_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")

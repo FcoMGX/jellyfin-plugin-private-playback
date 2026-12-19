@@ -56,6 +56,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         Version serverVersion)
     {
         var activityAvailable = RegisterActivityFilters(serviceCollection);
+        serviceCollection.AddScoped<PrivateActionsFilter>();
         serviceCollection.AddScoped<PlaybackSectionsFilter>();
         serviceCollection.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
             options.Conventions.Add(new PlaybackSectionsConvention()));
@@ -68,8 +69,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PolicyUserDataManager>>()));
         serviceCollection.AddSingleton<IUserDataManager>(provider =>
             provider.GetRequiredService<PolicyUserDataManager>());
-        serviceCollection.AddSingleton<IResumeIndex, ResumeIndex>();
-        serviceCollection.AddHostedService<ResumeCleanup>();
+        serviceCollection.AddSingleton<IPrivacyIndex, PrivacyIndex>();
+        serviceCollection.AddHostedService<PrivacyCleanup>();
         serviceCollection.AddSingleton<IPlaybackDataMaintenance, PlaybackDataMaintenance>();
         serviceCollection.AddTransient(provider =>
         {

@@ -2,7 +2,7 @@
 
 Run `scripts/build.sh` and `scripts/package.sh` from a clean Git checkout. Package timestamps default to `SOURCE_DATE_EPOCH=1797638400`, entries are sorted and `zip -X` removes extra metadata. The source archive includes tracked files. The .NET SDK incorporates the source revision, so byte comparisons should use matching commits, SDKs and tools.
 
-The installable `private-playback_1.1.0.0.zip` contains `Jellyfin.Plugin.PrivatePlayback.dll`, `meta.json` and `private-playback.png` at its root. The source and verification archives are separate. Use `sha256sum -c SHA256SUMS` with all three downloaded archives.
+The installable `private-playback_2.0.0.0.zip` contains `Jellyfin.Plugin.PrivatePlayback.dll`, `meta.json` and `private-playback.png` at its root. The source and verification archives are separate. Use `sha256sum -c SHA256SUMS` with all three downloaded archives.
 
 ## Publication order
 

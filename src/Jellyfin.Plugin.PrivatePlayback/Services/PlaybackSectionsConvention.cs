@@ -15,9 +15,16 @@ internal sealed class PlaybackSectionsConvention : IApplicationModelConvention
                 continue;
             }
 
-            foreach (var action in controller.Actions.Where(a => Supports(type.FullName, a.ActionMethod.Name)))
+            foreach (var action in controller.Actions)
             {
-                action.Filters.Add(new ServiceFilterAttribute(typeof(PlaybackSectionsFilter)));
+                if (Supports(type.FullName, action.ActionMethod.Name))
+                {
+                    action.Filters.Add(new ServiceFilterAttribute(typeof(PlaybackSectionsFilter)));
+                }
+                else if (PrivateActionsFilter.Supports(type.FullName, action.ActionMethod.Name))
+                {
+                    action.Filters.Add(new ServiceFilterAttribute(typeof(PrivateActionsFilter)));
+                }
             }
         }
     }

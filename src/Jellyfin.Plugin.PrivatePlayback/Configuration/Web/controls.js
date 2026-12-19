@@ -32,6 +32,31 @@
         }
     `;
 
+    const incognito = `
+        a[href$="#/home?tab=1"], button[is="emby-ratingbutton"], button.btnUserRating, button[data-method="markFavorite"],
+        button[data-action="addtoplaylist"], .actionSheetMenuItem:is([data-id="addtoplaylist"],
+        [data-id="playlist"], [data-id="editplaylist"], [data-id="addtocollection"], [data-id="removefromplaylist"], [data-id="removefromcollection"]),
+        #searchPage .searchSuggestions {
+            display: none !important;
+        }
+        button[data-action="none"]:has(svg[data-testid="FavoriteIcon"], svg path[d^="M12 21.35 "]) {
+            display: none !important;
+        }
+    `;
+
+    // Jellyfin reuses the same tab bar for unrelated views. Only change the
+    // documented home and movie layouts, never a generic second tab.
+    function favouriteTab() {
+        const route = (location.hash || '').split('?')[0].toLowerCase();
+        if (route === '#/home' || route === '#/home.html') {
+            return '.headerTabs .emby-tab-button[data-index="1"] { display: none !important; }';
+        }
+        if (route === '#/movies' || route === '#/movies.html') {
+            return '.headerTabs .emby-tab-button[data-index="2"] { display: none !important; }';
+        }
+        return '';
+    }
+
     let account;
     let generation = 0;
     let timer;
@@ -39,7 +64,8 @@
     function applyVisibility(controls) {
         const rules = (controls?.HideWatched === true ? watched + nextUp : '')
             + (controls?.HideResume === true ? resume : '')
-            + (controls?.HideHistory === true ? historyRows : '');
+            + (controls?.HideHistory === true ? historyRows : '')
+            + (controls?.IsIncognito === true ? incognito + favouriteTab() : '');
         if (!rules) {
             style.remove();
             return;

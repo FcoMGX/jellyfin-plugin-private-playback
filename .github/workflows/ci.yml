@@ -52,8 +52,8 @@ jobs:
         with:
           name: private-playback-${{ github.sha }}
           path: |
-            artifacts/private-playback_1.1.0.0.zip
-            artifacts/private-playback_1.1.0_source.zip
+            artifacts/private-playback_2.0.0.0.zip
+            artifacts/private-playback_2.0.0_source.zip
             artifacts/SHA256SUMS
             artifacts/test-results
 
@@ -84,5 +84,5 @@ jobs:
       - name: Install ZIP and run isolated integration matrix
         run: >-
           JELLYFIN_BIN_DIR="$PWD/.ci/jellyfin"
-          PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_1.1.0.0.zip"
+          PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_2.0.0.0.zip"
           ./scripts/integration-test.sh

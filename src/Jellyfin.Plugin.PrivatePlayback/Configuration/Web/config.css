@@ -230,9 +230,70 @@
     margin: 0;
 }
 
+#ppReview {
+    color: var(--jf-palette-text-primary, CanvasText);
+    background-color: var(--jf-palette-background-paper, Canvas);
+    width: min(36em, 90%);
+    max-height: 85vh;
+    padding: 0 1em;
+    overflow: auto;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: .4em;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+#ppReview::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+#ppReview ul {
+    padding-inline-start: 1.4em;
+}
+
+#ppReview .ppActions {
+    position: sticky;
+    bottom: 0;
+    background: inherit;
+    border-block-start: 1px solid var(--jf-palette-divider, currentColor);
+}
+
+#ppReview button[value="cancel"] {
+    color: inherit;
+    background: var(--jf-palette-action-hover, transparent);
+    border: 1px solid currentColor;
+}
+
+#ppReview li {
+    margin-block: .6em;
+}
+
 #ppPagination {
     justify-content: center;
     margin-block: 1em;
+}
+
+#privatePlaybackConfigurationPage #ppPagination button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+}
+
+#ppPagination:dir(rtl) .material-icons {
+    transform: scaleX(-1);
+}
+
+#ppPage {
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+@container (max-width: 32em) {
+    #ppPage {
+        order: -1;
+        flex-basis: 100%;
+    }
 }
 
 #privatePlaybackConfigurationPage .ppActions {

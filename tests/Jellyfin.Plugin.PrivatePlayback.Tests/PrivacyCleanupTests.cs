@@ -6,7 +6,7 @@ using NSubstitute;
 
 namespace Jellyfin.Plugin.PrivatePlayback.Tests;
 
-public sealed class ResumeCleanupTests
+public sealed class PrivacyCleanupTests
 {
     private readonly PolicyRegistry _policies = new();
     private readonly FakeUserDataManager _inner = new();
@@ -118,25 +118,56 @@ public sealed class ResumeCleanupTests
         Assert.Empty(_users.ReceivedCalls());
     }
 
-    private sealed class StubIndex : IResumeIndex
+    [Theory]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, false, true, true)]
+    [InlineData(false, true, true, false)]
+    [InlineData(false, true, false, true)]
+    public async Task ActivationErasesOnlyTheProtectedFields(bool incognito, bool progress, bool watched, bool history)
+    {
+        var user = TestObjects.User("protected", 1);
+        var item = TestObjects.Video();
+        _users.GetUserById(user.Id).Returns(user);
+        _library.GetItemById(item.Id).Returns(item);
+        _index.Query = _ => [item.Id];
+        var seed = TestObjects.Data(300, true, 5, DateTime.UtcNow);
+        seed.IsFavorite = true;
+        seed.Rating = 9;
+        _inner.Seed(user, item, seed);
+        await CreateCleanup().StartAsync(CancellationToken.None);
+        var policy = incognito ? PlaybackPolicy.Incognito : new PlaybackPolicy(progress, watched, history);
+        var rules = new Dictionary<Guid, PlaybackPolicy> { [user.Id] = policy };
+        _policies.Publish(rules);
+        _policies.Publish(rules);
+        var data = _inner.Persisted(user, item);
+        Assert.Equal(progress ? 300 : 0, data.PlaybackPositionTicks);
+        Assert.Equal(watched, data.Played);
+        Assert.Equal(history ? 5 : 0, data.PlayCount);
+        Assert.Equal(history ? seed.LastPlayedDate : null, data.LastPlayedDate);
+        Assert.Equal(!incognito, data.IsFavorite);
+        Assert.Equal(incognito ? null : 9d, data.Rating);
+        Assert.Equal(1, _inner.SaveCount);
+    }
+
+    private sealed class StubIndex : IPrivacyIndex
     {
         public List<Guid> Requested { get; } = [];
 
         public Func<Guid, Guid[]> Query { get; set; } = _ => [];
 
-        public Guid[] FindItems(Guid userId)
+        public Guid[] FindItems(Guid userId, PlaybackPolicy policy)
         {
             Requested.Add(userId);
             return Query(userId);
         }
     }
 
-    private ResumeCleanup CreateCleanup(IUserDataManager? manager = null)
+    private PrivacyCleanup CreateCleanup(IUserDataManager? manager = null)
         => new(
             _policies,
             manager ?? new PolicyUserDataManager(_inner, _policies, NullLogger<PolicyUserDataManager>.Instance),
             _users,
             _library,
             _index,
-            NullLogger<ResumeCleanup>.Instance);
+            NullLogger<PrivacyCleanup>.Instance);
 }

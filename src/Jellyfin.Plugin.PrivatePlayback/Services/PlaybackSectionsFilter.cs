@@ -50,7 +50,7 @@ internal sealed class PlaybackSectionsFilter(PolicyRegistry policies, Enforcemen
         else if (!policy.RecordHistory && method == "GetMovieRecommendations"
             && result.Value is IEnumerable<RecommendationDto> suggestions)
         {
-            result.Value = suggestions.Where(item => item.RecommendationType is not
+            result.Value = policy.IsIncognito ? Array.Empty<RecommendationDto>() : suggestions.Where(item => item.RecommendationType is not
                 (RecommendationType.SimilarToRecentlyPlayed or RecommendationType.HasActorFromRecentlyPlayed
                 or RecommendationType.HasDirectorFromRecentlyPlayed)).ToArray();
         }

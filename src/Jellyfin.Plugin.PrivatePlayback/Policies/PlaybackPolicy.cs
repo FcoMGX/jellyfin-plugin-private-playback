@@ -23,6 +23,11 @@ public readonly record struct PlaybackPolicy(
     /// <summary>Gets a value indicating whether the additional playback protections are enabled.</summary>
     public bool IsIncognito { get; private init; }
 
+    // A package update must not silently expand the destructive scope of a 1.x policy.
+    internal bool LegacyCleanup { get; init; }
+
+    internal PlaybackPolicy Cleanup => LegacyCleanup ? new(RememberProgress, true, true) : this;
+
     /// <summary>Gets a value indicating whether no field is protected.</summary>
     public bool IsNormal => !IsIncognito && RememberProgress && RememberWatched && RecordHistory;
 }

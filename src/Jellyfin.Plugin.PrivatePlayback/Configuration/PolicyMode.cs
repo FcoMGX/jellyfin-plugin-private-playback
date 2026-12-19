@@ -14,6 +14,6 @@ public enum PolicyMode
     /// <summary>Apply the individual field switches.</summary>
     Custom = 2,
 
-    /// <summary>Also prevent track selections and playback activity entries.</summary>
+    /// <summary>Also protect personal marks, track selections and playback activity entries.</summary>
     Incognito = 3
 }

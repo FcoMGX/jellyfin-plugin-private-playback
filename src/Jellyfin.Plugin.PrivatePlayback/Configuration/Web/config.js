@@ -82,7 +82,7 @@ function modeValue(value) {
     return String(value);
 }
 
-const pageSize = 20;
+const pageSize = 10;
 const modeNames = ['ShortNormal', 'ModePrivate', 'ModeCustom', 'ModeIncognito'];
 const options = ['RememberProgress', 'RememberWatched', 'RecordHistory'];
 
@@ -227,6 +227,8 @@ function createDirectory(view) {
     const reset = view.querySelector('#ppReset');
     const list = view.querySelector('#privatePlaybackUsers');
     const empty = view.querySelector('#ppEmpty');
+    const first = view.querySelector('#ppFirst');
+    const last = view.querySelector('#ppLast');
     const previous = view.querySelector('#ppPrev');
     const next = view.querySelector('#ppNext');
     const pending = view.querySelector('#ppPendingCount');
@@ -254,8 +256,10 @@ function createDirectory(view) {
             .replace('{count}', matches.length).replace('{total}', accounts.length);
         view.querySelector('#ppPagination').hidden = pages <= 1;
         view.querySelector('#ppPage').textContent = strings.Page.replace('{page}', page + 1).replace('{pages}', pages);
-        previous.disabled = page === 0;
-        next.disabled = page + 1 >= pages;
+        first.disabled = page === 0;
+        previous.disabled = first.disabled;
+        last.disabled = page + 1 >= pages;
+        next.disabled = last.disabled;
     }
 
     function applyFilters(index) {
@@ -273,16 +277,18 @@ function createDirectory(view) {
         displayPage(index);
     }
 
-    function move(step) {
-        displayPage(page + step);
+    function move(index) {
+        displayPage(index);
         list.querySelector('summary')?.focus();
     }
 
     query.addEventListener('input', () => applyFilters(0));
     policy.addEventListener('change', () => applyFilters(0));
     accountFilter.addEventListener('change', () => applyFilters(0));
-    previous.addEventListener('click', () => move(-1));
-    next.addEventListener('click', () => move(1));
+    first.addEventListener('click', () => move(0));
+    previous.addEventListener('click', () => move(page - 1));
+    next.addEventListener('click', () => move(page + 1));
+    last.addEventListener('click', () => move(Math.ceil(matches.length / pageSize) - 1));
     reset.addEventListener('click', () => {
         query.value = '';
         policy.value = '';
@@ -300,6 +306,12 @@ function createDirectory(view) {
             matches = [];
         },
         load(users, configuration, status, strings) {
+            for (const [button, label] of [[first, strings.First], [previous, strings.Previous],
+                [next, strings.Next], [last, strings.Last]]) {
+                button.setAttribute('aria-label', label);
+                button.title = label;
+            }
+            view.querySelector('#ppMigration').hidden = configuration.SchemaVersion !== 1;
             context = { view, strings, activity: status.ActivityFilterAvailable, updateCount };
             accounts = accountsFor(users, configuration, view.lang);
             if (accountFilter.value === 'changed') {
@@ -368,15 +380,44 @@ function bindCleanup(panel, policy, strings) {
     });
 }
 
-function blocksProgress(policy) {
+function protectedFields(policy, legacy = false) {
     const mode = modeValue(policy.Mode);
-    return mode === '1' || mode === '3' || (mode === '2' && !policy.RememberProgress);
+    const fields = options.filter(key => mode === '1' || mode === '3' || (mode === '2' && policy[key] === false));
+    if (legacy) {
+        return fields.filter(key => key === 'RememberProgress');
+    }
+    if (mode === '3') {
+        fields.push('PersonalMarks');
+    }
+    return fields;
 }
 
-function confirmProgressRemoval(previous, updated, strings) {
-    const existing = new Set(previous.filter(blocksProgress).map(policy => userKey(policy.UserId)));
-    const affected = updated.filter(policy => blocksProgress(policy) && !existing.has(userKey(policy.UserId)));
-    return !affected.length || window.confirm([strings.DeleteProgress, ...affected.map(policy => policy.LastKnownName)].join('\n'));
+function removalList(current, updated, strings) {
+    const previous = new Map(current.UserPolicies.map(policy =>
+        [userKey(policy.UserId), protectedFields(policy, current.SchemaVersion === 1)]));
+    const affected = [];
+    for (const policy of updated) {
+        const existing = previous.get(userKey(policy.UserId)) ?? [];
+        const fields = protectedFields(policy).filter(field => !existing.includes(field));
+        if (fields.length) {
+            const name = policy.LastKnownName || policy.UserId;
+            const row = document.createElement('li');
+            const accountName = document.createElement('bdi');
+            accountName.textContent = name;
+            row.append(accountName, ' — ' + fields.map(key => strings['Clear' + key]).join(' · '));
+            affected.push(row);
+        }
+    }
+    return affected;
+}
+
+function confirmRemoval(dialog, rows) {
+    dialog.querySelector('ul').replaceChildren(...rows);
+    dialog.returnValue = 'cancel';
+    return new Promise(resolve => {
+        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'save'), { once: true });
+        dialog.showModal();
+    });
 }
 
 function showReportingPlugins(view, plugins) {
@@ -401,6 +442,7 @@ export default function (view) {
     view.prepend(stylesheet);
     const directory = createDirectory(view);
     const section = view.querySelector('#ppDirectory');
+    const review = view.querySelector('#ppReview');
     const shield = view.querySelector('.verified_user');
     const form = view.querySelector('#privatePlaybackConfigurationForm');
     const save = form.querySelector('button[type="submit"]');
@@ -418,8 +460,16 @@ export default function (view) {
         const revision = generation;
         save.disabled = true;
         section.inert = true;
-        Dashboard.showLoadingMsg();
         try {
+            const updated = directory.policies();
+            const rows = removalList(JSON.parse(original), updated, strings);
+            if (rows.length && !await confirmRemoval(review, rows)) {
+                save.disabled = false;
+                return;
+            }
+
+            // Re-read after the review in case another administrator changed a policy.
+            Dashboard.showLoadingMsg();
             const current = await ApiClient.getPluginConfiguration(pluginId);
             if (revision !== generation) {
                 return;
@@ -428,11 +478,7 @@ export default function (view) {
                 Dashboard.alert(strings.ChangedElsewhere);
                 return;
             }
-            const updated = directory.policies();
-            if (!confirmProgressRemoval(current.UserPolicies, updated, strings)) {
-                save.disabled = false;
-                return;
-            }
+            current.SchemaVersion = 2;
             current.UserPolicies = updated;
             const result = await ApiClient.updatePluginConfiguration(pluginId, current);
             if (revision === generation) {
@@ -485,7 +531,7 @@ export default function (view) {
             const detail = status.IsActive && status.ActivityFilterAvailable ? '' : status.Reason;
             reason.textContent = [detail, strings.ServerVersion, status.ServerVersion].join(' ').trim();
             message.textContent = status.IsActive ? strings.EnforcementActive : strings.EnforcementInactive;
-            if (configuration.SchemaVersion !== 1 || !status.IsActive) {
+            if (![1, 2].includes(configuration.SchemaVersion) || !status.IsActive) {
                 return;
             }
             directory.load(users, configuration, status, strings);
@@ -501,6 +547,13 @@ export default function (view) {
             Dashboard.hideLoadingMsg();
         }
     }
+
+    view.addEventListener('viewhide', () => {
+        generation++;
+        if (review.open) {
+            review.close('cancel');
+        }
+    });
 
     view.addEventListener('viewshow', async () => {
         directory.reset();

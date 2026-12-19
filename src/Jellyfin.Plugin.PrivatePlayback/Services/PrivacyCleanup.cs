@@ -8,13 +8,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.PrivatePlayback.Services;
 
-internal sealed class ResumeCleanup(
+internal sealed class PrivacyCleanup(
     PolicyRegistry policies,
     IUserDataManager manager,
     IUserManager users,
     ILibraryManager library,
-    IResumeIndex index,
-    ILogger<ResumeCleanup> logger) : IHostedService
+    IPrivacyIndex index,
+    ILogger<PrivacyCleanup> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -37,7 +37,7 @@ internal sealed class ResumeCleanup(
         }
 
         var pending = false;
-        foreach (var id in policies.WithoutProgress())
+        foreach (var id in policies.RequiringCleanup())
         {
             try
             {
@@ -46,7 +46,7 @@ internal sealed class ResumeCleanup(
                     continue;
                 }
 
-                foreach (var itemId in index.FindItems(id))
+                foreach (var itemId in index.FindItems(id, policies.GetPolicy(id).Cleanup))
                 {
                     pending |= !TryClear(active, user, itemId);
                 }
@@ -54,7 +54,7 @@ internal sealed class ResumeCleanup(
             catch (Exception exception) when (IsStorageFailure(exception))
             {
                 pending = true;
-                logger.LogError(exception, "Could not read resume data. Retry by saving settings or restarting.");
+                logger.LogError(exception, "Could not load protected account data. Retry by saving settings or restarting.");
             }
         }
 
@@ -70,12 +70,12 @@ internal sealed class ResumeCleanup(
                 return false;
             }
 
-            active.ClearResume(user, item);
+            active.ClearProtectedData(user, item);
             return true;
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {
-            logger.LogError(exception, "Could not clear a resume position. Retry by saving settings or restarting.");
+            logger.LogError(exception, "Could not clear protected item data. Retry by saving settings or restarting.");
             return false;
         }
     }

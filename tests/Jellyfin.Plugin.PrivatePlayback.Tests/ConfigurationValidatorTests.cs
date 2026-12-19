@@ -14,13 +14,23 @@ public sealed class ConfigurationValidatorTests
     }
 
     [Fact]
-    public void LegacySchemaZeroMigratesToCurrentSchema()
+    public void LegacySchemaZeroRequiresConfirmationBeforeExpandedCleanup()
     {
-        var configuration = new PluginConfiguration { SchemaVersion = 0 };
+        var user = Guid.NewGuid();
+        var configuration = new PluginConfiguration
+        {
+            SchemaVersion = 0,
+            UserPolicies = [new UserPlaybackPolicyConfiguration { UserId = user, Mode = PolicyMode.Incognito }]
+        };
 
-        _ = ConfigurationValidator.ValidateAndBuild(configuration);
+        var legacy = ConfigurationValidator.ValidateAndBuild(configuration)[user];
+        Assert.Equal(1, configuration.SchemaVersion);
+        Assert.True(legacy.IsIncognito);
+        Assert.Equal(new PlaybackPolicy(false, true, true), legacy.Cleanup);
+        Assert.Equal(legacy, ConfigurationValidator.ValidateAndBuild(configuration)[user]);
 
-        Assert.Equal(ConfigurationValidator.CurrentSchemaVersion, configuration.SchemaVersion);
+        configuration.SchemaVersion = 2;
+        Assert.Equal(PlaybackPolicy.Incognito, ConfigurationValidator.ValidateAndBuild(configuration)[user].Cleanup);
     }
 
     [Fact]

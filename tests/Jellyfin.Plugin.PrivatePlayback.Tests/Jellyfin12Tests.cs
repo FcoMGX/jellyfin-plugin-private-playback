@@ -72,7 +72,7 @@ public sealed class Jellyfin12Tests
     [Fact]
     public void LatePlaybackCannotOverwriteNewerFavouritesOrRating()
     {
-        var manager = CreateManager(PlaybackPolicy.Incognito);
+        var manager = CreateManager(PlaybackPolicy.FullPrivate);
         var late = manager.GetUserData(_user, _item)!;
         manager.SaveUserData(_user, _item, new UpdateUserItemDataDto { IsFavorite = true, Rating = 8.5 }, UserDataSaveReason.UpdateUserData);
         late.Played = true;
@@ -244,9 +244,26 @@ public sealed class Jellyfin12Tests
         var result = manager.GetUserDataDto(_item, _user);
         Assert.NotNull(result);
         Assert.True(result.Played);
-        Assert.Equal(10, result.Rating);
+        Assert.Null(result.Rating);
         var detailed = manager.GetUserDataDto(_item, null, _user, new MediaBrowser.Controller.Dto.DtoOptions());
         Assert.Equal(result.Rating, detailed?.Rating);
+    }
+
+    [Fact]
+    public void IncognitoRejectsFavouritesAndBothRatingRepresentations()
+    {
+        var manager = CreateManager(PlaybackPolicy.Incognito);
+        var data = manager.GetUserData(_user, _item)!;
+        data.IsFavorite = true;
+        data.Likes = true;
+        manager.SaveUserData(_user, _item, data, UserDataSaveReason.UpdateUserRating, CancellationToken.None);
+        manager.SaveUserData(_user, _item, new UpdateUserItemDataDto { Likes = false, IsFavorite = true }, UserDataSaveReason.UpdateUserRating);
+        manager.SaveUserData(_user, _item, new UpdateUserItemDataDto { Rating = 8.5 }, UserDataSaveReason.UpdateUserData);
+        var result = _inner.Persisted(_user, _item);
+        Assert.False(result.IsFavorite);
+        Assert.Null(result.Rating);
+        Assert.Null(result.Likes);
+        Assert.Equal(0, _inner.SaveCount);
     }
 
     private sealed class StopConsumer : IEventConsumer<PlaybackStopEventArgs>

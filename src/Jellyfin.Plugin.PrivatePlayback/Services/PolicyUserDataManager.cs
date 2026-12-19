@@ -200,21 +200,45 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         }
     }
 
-    internal void ClearResume(User user, BaseItem item)
+    internal void ClearProtectedData(User user, BaseItem item)
     {
         lock (GetLock(user.Id, item.Id))
         {
-            if (_policies.GetPolicy(user.Id).RememberProgress)
+            var policy = _policies.GetPolicy(user.Id).Cleanup;
+            if (policy.IsNormal)
             {
                 return;
             }
 
             var existing = _inner.GetUserData(user, item)
                 ?? throw new InvalidOperationException("Jellyfin did not provide the current playback record.");
-            if (existing.PlaybackPositionTicks != 0)
+            var cleared = Clone(existing);
+            if (!policy.RememberProgress)
             {
-                var cleared = Clone(existing);
                 cleared.PlaybackPositionTicks = 0;
+            }
+
+            if (!policy.RememberWatched)
+            {
+                cleared.Played = false;
+            }
+
+            if (!policy.RecordHistory)
+            {
+                cleared.PlayCount = 0;
+                cleared.LastPlayedDate = null;
+            }
+
+            if (policy.IsIncognito)
+            {
+                cleared.IsFavorite = false;
+                cleared.Rating = null;
+                cleared.AudioStreamIndex = null;
+                cleared.SubtitleStreamIndex = null;
+            }
+
+            if (!PersistedValuesEqual(cleared, existing))
+            {
                 _inner.SaveUserData(user, item, cleared, UserDataSaveReason.UpdateUserData, CancellationToken.None);
             }
         }
@@ -328,6 +352,8 @@ internal sealed class PolicyUserDataManager : IUserDataManager
     {
         if (policy.IsIncognito)
         {
+            candidate.IsFavorite = baseline.IsFavorite;
+            candidate.Rating = baseline.Rating;
             candidate.AudioStreamIndex = baseline.AudioStreamIndex;
             candidate.SubtitleStreamIndex = baseline.SubtitleStreamIndex;
         }

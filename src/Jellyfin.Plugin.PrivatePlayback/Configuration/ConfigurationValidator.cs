@@ -4,7 +4,7 @@ namespace Jellyfin.Plugin.PrivatePlayback.Configuration;
 
 internal static class ConfigurationValidator
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
     private const int MaximumUserPolicies = 2048;
     private const int MaximumLastKnownNameLength = 256;
 
@@ -14,10 +14,10 @@ internal static class ConfigurationValidator
 
         if (configuration.SchemaVersion == 0)
         {
-            configuration.SchemaVersion = CurrentSchemaVersion;
+            configuration.SchemaVersion = 1;
         }
 
-        if (configuration.SchemaVersion != CurrentSchemaVersion)
+        if (configuration.SchemaVersion is not (1 or CurrentSchemaVersion))
         {
             throw new InvalidDataException($"Unsupported configuration schema {configuration.SchemaVersion}.");
         }
@@ -63,6 +63,11 @@ internal static class ConfigurationValidator
                     entry.RecordHistory),
                 _ => throw new InvalidDataException("A user policy has an unknown mode.")
             };
+
+            if (configuration.SchemaVersion == 1 && !policy.IsNormal)
+            {
+                policy = policy with { LegacyCleanup = true };
+            }
 
             if (!result.TryAdd(entry.UserId, policy))
             {

@@ -13,7 +13,7 @@ Their runtime assets are excluded from the plugin output. Jellyfin trademarks an
 
 ## Build and test tooling
 
-The source build uses Microsoft .NET SDK and test infrastructure, xUnit, NSubstitute, jsdom, coverlet.collector, StyleCop.Analyzers, SerilogAnalyzer and SmartAnalyzers.MultithreadingAnalyzer under their respective upstream licences. Exact resolved versions and integrity hashes are recorded in `packages.lock.json`; these tools are not included in the installable plugin ZIP.
+The source build uses Microsoft .NET SDK and test infrastructure, [EF Core SQLite](https://github.com/dotnet/efcore) 10.0.14 (MIT), [SQLitePCLRaw](https://github.com/ericsink/SQLitePCL.raw) (Apache-2.0), SQLite (public domain), xUnit, NSubstitute, jsdom, coverlet.collector, StyleCop.Analyzers, SerilogAnalyzer and SmartAnalyzers.MultithreadingAnalyzer under their respective upstream licences. Exact resolved versions and integrity hashes are recorded in `packages.lock.json`; these tools are not included in the installable plugin ZIP.
 
 SonarScanner for .NET 12.2.0 is pinned as an optional repository tool under SonarSource's declared LGPL-3.0 licence and is not bundled in either plugin binary.
 

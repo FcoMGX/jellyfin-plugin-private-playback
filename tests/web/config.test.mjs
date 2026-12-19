@@ -32,7 +32,7 @@ function setup(culture = 'en-GB') {
     const state = {
         status: { IsActive: true, ServerVersion: '12.4.0.0', Reason: 'Active', ActivityFilterAvailable: true },
         users: [{ Id: id, Name: '<img src=x>' }],
-        config: { SchemaVersion: 1, UserPolicies: [{ UserId: storedId, Mode: 'Incognito' }] },
+        config: { SchemaVersion: 2, UserPolicies: [{ UserId: storedId, Mode: 'Incognito' }] },
         alerts: [], saves: [], requests: []
     };
     globalThis.Dashboard = {
@@ -61,6 +61,13 @@ function setup(culture = 'en-GB') {
         }
     };
     const view = document.querySelector('[data-role=page]');
+    // jsdom does not implement modal forms. Simulate a user reviewing and closing the dialog.
+    const review = view.querySelector('#ppReview');
+    review.showModal = () => {
+        const warning = [review.querySelector('p').textContent, ...Array.from(review.querySelectorAll('li'), row => row.textContent)];
+        review.returnValue = window.confirm(warning.join('\n')) ? 'save' : 'cancel';
+        review.dispatchEvent(new window.Event('close'));
+    };
     configure(view);
     const show = async (expand = true) => {
         view.dispatchEvent(new window.Event('viewshow'));
@@ -147,10 +154,10 @@ test('refuses to overwrite a newer setting, invalid schema, inactive service or 
     save.click();
     await setImmediate();
     assert.deepEqual(state.alerts, [en.ChangedElsewhere]);
-    state.config.SchemaVersion = 2;
+    state.config.SchemaVersion = 3;
     await show();
     assert.ok(save.disabled);
-    state.config.SchemaVersion = 1;
+    state.config.SchemaVersion = 2;
     state.status.IsActive = false;
     await show();
     assert.ok(save.disabled);
@@ -286,15 +293,15 @@ test('bounds rendering, retains edits across pages and confirms hidden users bef
     const prev = view.querySelector('#ppPrev');
     const first = () => openEditor(view.querySelector('.privatePlaybackUser'));
     const query = view.querySelector('#ppQuery');
-    assert.equal(view.querySelectorAll('li.privatePlaybackUser').length, 20);
+    assert.equal(view.querySelectorAll('li.privatePlaybackUser').length, 10);
     assert.equal(view.querySelectorAll('.ppEditor').length, 0);
-    assert.equal(view.querySelector('#ppPage').textContent, 'Page 1 of 125');
+    assert.equal(view.querySelector('#ppPage').textContent, 'Page 1 of 250');
     assert.ok(prev.disabled);
     change(first().querySelector('select'), '2');
     control('rememberProgress').click();
     next.click();
     assert.equal(document.activeElement, view.querySelector('#privatePlaybackUsers summary'));
-    assert.equal(control('userName').textContent, 'Test 20');
+    assert.equal(control('userName').textContent, 'Test 10');
     change(first().querySelector('select'), '3');
     prev.click();
     first();
@@ -310,11 +317,12 @@ test('bounds rendering, retains edits across pages and confirms hidden users bef
     save.click();
     await setImmediate();
     assert.equal(state.saves.length, 0);
-    assert.equal(warnings[0], [en.DeleteProgress, 'Test 0', 'Test 20'].join('\n'));
+    assert.ok(warnings[0].startsWith(en.DeleteProgress + '\nTest 0 — ' + en.ClearRememberProgress + '\nTest 10 — '));
+    assert.ok(warnings[0].endsWith(en.ClearPersonalMarks));
     save.click();
     await setImmediate();
     assert.deepEqual(state.saves[0].UserPolicies.map(p => [p.UserId, p.Mode]),
-        [['id0', 2], ['id20', 3], ['id103', 0], ['id2000', 1]]);
+        [['id0', 2], ['id10', 3], ['id103', 0], ['id2000', 1]]);
     assert.equal(state.saves[0].UserPolicies[0].RememberProgress, false);
     assert.equal(view.querySelector('#ppPendingCount').textContent, '');
     assert.equal(query.value, 'not found');
@@ -345,7 +353,7 @@ test('links every checkbox to a separate hint, keeps one editor per row and trac
 
 test('retains the selected page and recomputes filters after save', async () => {
     const { state, view, show, save } = setup();
-    state.users = Array.from({ length: 21 }, (_, i) => ({ Id: 'id' + i, Name: 'User ' + i }));
+    state.users = Array.from({ length: 11 }, (_, i) => ({ Id: 'id' + i, Name: 'User ' + i }));
     state.config.UserPolicies = [];
     await show(false);
     change(view.querySelector('#ppPolicy'), '0');
@@ -358,7 +366,7 @@ test('retains the selected page and recomputes filters after save', async () => 
     save.click();
     await setImmediate();
     assert.equal(state.saves[0].UserPolicies.length, 1);
-    assert.equal(view.querySelector('#ppResults').textContent, 'Users: 20 of 21');
+    assert.equal(view.querySelector('#ppResults').textContent, 'Users: 10 of 11');
     assert.ok(view.querySelector('#ppPagination').hidden);
 });
 
@@ -428,6 +436,79 @@ test('late directory reads and pending saves cannot overwrite a newer view', asy
     ApiClient.getPluginConfiguration = original;
     await show(false);
     finish(structuredClone(state.config));
+    await setImmediate();
+    assert.equal(state.saves.length, 0);
+    assert.ok(!save.disabled);
+});
+
+test('first and last navigate ten-row pages and expose accessible labels', async () => {
+    const { state, view, show, control } = setup('es-ES');
+    state.users = Array.from({ length: 31 }, (_, i) => ({ Id: 'id' + i, Name: 'User ' + i }));
+    state.config.UserPolicies = [];
+    await show(false);
+    const first = view.querySelector('#ppFirst');
+    const last = view.querySelector('#ppLast');
+    assert.ok(first.disabled);
+    assert.ok(last.getAttribute('aria-label'));
+    last.click();
+    assert.equal(control('userName').textContent, 'User 30');
+    assert.ok(last.disabled);
+    first.click();
+    assert.equal(control('userName').textContent, 'User 0');
+    assert.equal(view.querySelectorAll('li.privatePlaybackUser').length, 10);
+});
+
+test('an upgrade never clears marks silently and only asks once', async () => {
+    const { state, view, show, save } = setup();
+    state.config.SchemaVersion = 1;
+    await show();
+    assert.equal(view.querySelector('#ppMigration').hidden, false);
+    const prompts = [];
+    window.confirm = text => { prompts.push(text); return prompts.length > 1; };
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves.length, 0);
+    assert.ok(prompts[0].includes(en.ClearPersonalMarks));
+    assert.ok(prompts[0].includes(en.ClearRecordHistory));
+    assert.ok(!prompts[0].includes(en.ClearRememberProgress));
+    save.click();
+    await setImmediate();
+    assert.equal(state.config.SchemaVersion, 2);
+    assert.ok(view.querySelector('#ppMigration').hidden);
+    save.click();
+    await setImmediate();
+    assert.equal(prompts.length, 2);
+});
+
+test('custom changes confirm only the newly disabled data even with resume enabled', async () => {
+    const { state, show, save, control } = setup();
+    state.config.UserPolicies = [];
+    await show();
+    change(control('mode'), '2');
+    control('rememberWatched').click();
+    let prompt;
+    window.confirm = text => { prompt = text; return false; };
+    save.click();
+    await setImmediate();
+    assert.ok(prompt.endsWith(en.ClearRememberWatched));
+    assert.ok(!prompt.includes(en.ClearPersonalMarks));
+    assert.equal(state.saves.length, 0);
+});
+
+test('large deletion reviews show every account and Escape cancels a previous approval', async () => {
+    const { state, view, show, save } = setup();
+    state.config.SchemaVersion = 1;
+    state.users = Array.from({ length: 300 }, (_, i) => ({ Id: 'id' + i, Name: 'Account ' + i }));
+    state.config.UserPolicies = state.users.map(user => ({ UserId: user.Id, Mode: 3 }));
+    await show(false);
+    const review = view.querySelector('#ppReview');
+    review.showModal = () => {};
+    review.returnValue = 'save';
+    save.click();
+    await setImmediate();
+    assert.equal(review.querySelectorAll('li').length, 300);
+    assert.equal(review.querySelector('li:last-child bdi').textContent, 'Account 299');
+    review.dispatchEvent(new window.Event('close'));
     await setImmediate();
     assert.equal(state.saves.length, 0);
     assert.ok(!save.disabled);

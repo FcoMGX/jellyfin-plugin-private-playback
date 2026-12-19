@@ -9,8 +9,8 @@ Version 1.0 adds a server-delivered web helper and optional filtering of the two
 ## Deliberate boundaries
 
 - Keep administrator visibility of active streams, current position, authentication and session events.
-- Keep normal accounts on the core code paths. Let users seek, change tracks during playback, rate items and manage favourites.
-- Freeze previously watched items and historical counts until the administrator explicitly clears that history. Suppress the general Next Up feed and retain per-series navigation.
+- Keep normal accounts on the core code paths. Allow seeking and live track changes. Reserve favourite and rating restrictions for Incognito.
+- Erase newly blocked fields on save, with a review of every affected account. Schema 1 retains the old cleanup scope until an administrator saves schema 2. Suppress the general Next Up feed and retain per-series navigation.
 - Do not delete external reporting data. Warn about recognised active integrations so administrators can configure each separately.
 - Avoid editing installed web files. A missed client-side selector can result in a visible button but cannot grant a write blocked by the manager.
 - Prefer visible inactive status when contracts change. Do not promise anonymity or suppress operational logs.

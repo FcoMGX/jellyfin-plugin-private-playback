@@ -1,18 +1,17 @@
 ---
 name: "Private Playback"
 guid: "bb23ffd1-026a-4598-8133-e77ae50ccad7"
-version: "1.1.0.0"
+version: "2.0.0.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
-overview: "Per-user server-side control over resume progress, watched state and playback history."
+overview: "Control playback history, favourites and ratings per account."
 description: >
   Prevents selected Jellyfin users from persisting configured playback state.
   This is an independent, unofficial community plugin.
 category: "General"
 owner: "FcoMGX"
-imageUrl: "https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/v1.1.0/packaging/private-playback.png"
+imageUrl: "https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/v2.0.0/packaging/private-playback.png"
 artifacts:
   - "Jellyfin.Plugin.PrivatePlayback.dll"
 changelog: >
-  Search, filters, paged user settings and corrected Custom checkboxes for Jellyfin 12.4.
-  Disabling progress permanently deletes existing resume positions, including on upgrade.
+  Review 1.x policies and save to activate expanded deletion. Private history erases playback state. Incognito also erases and blocks favourites, ratings, likes and track choices. Ten users per page.

@@ -45,7 +45,7 @@ jobs:
         run: >-
           dotnet tool run dotnet-sonarscanner begin
           /k:"private-playback"
-          /v:"1.1.0"
+          /v:"2.0.0"
           /d:sonar.javascript.lcov.reportPaths="$PWD/artifacts/web.lcov"
           /d:sonar.host.url="$SONAR_HOST_URL"
           /d:sonar.token="$SONAR_TOKEN"

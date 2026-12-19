@@ -43,6 +43,11 @@ test('watched actions follow only the current same-origin account across sign-ou
         const visibility = window.getComputedStyle(button).display;
         assert.equal(visibility === 'none', !button.classList.contains('btnUserRating'));
     }
+    result = { ...both, IsIncognito: true };
+    await refresh('strict');
+    assert.equal(window.getComputedStyle(document.querySelector('.btnUserRating')).display, 'none');
+    assert.match(document.head.textContent, /searchSuggestions/);
+    assert.match(document.head.textContent, /addtoplaylist/);
     await refresh(undefined);
     assert.ok(!hidden());
     const delayed = Promise.withResolvers();
