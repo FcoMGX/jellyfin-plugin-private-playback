@@ -8,6 +8,14 @@
     "overview": "Per-user private playback policies for Jellyfin.",
     "versions": [
       {
+        "checksum": "0c4abe2ea6308d5e3dfe6d3a57979271",
+        "changelog": "Search, filters, paged user settings and corrected Custom checkboxes for Jellyfin 12.4. Disabling progress permanently deletes existing resume positions, including on upgrade.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/FcoMGX/jellyfin-plugin-private-playback/releases/download/v1.1.0/private-playback_1.1.0.0.zip",
+        "timestamp": "2026-12-19T02:20:59Z",
+        "version": "1.1.0.0"
+      },
+      {
         "checksum": "c09d74863f6d1ef82de0c4f1f6af64b2",
         "changelog": "Jellyfin 12.4. Incognito mode, watched controls in Jellyfin Web and 14 languages. Disabling progress permanently deletes existing resume positions, including on upgrade.",
         "targetAbi": "12.4.0.0",
@@ -24,6 +32,6 @@
         "version": "0.9.0.0"
       }
     ],
-    "imageUrl": "https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/v1.0.0/packaging/private-playback.png"
+    "imageUrl": "https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/v1.1.0/packaging/private-playback.png"
   }
 ]
