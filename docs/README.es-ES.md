@@ -1,100 +1,36 @@
-# Private Playback — guía en castellano
+# Reproducción privada para Jellyfin 12.4
 
-Private Playback `0.9.0` es un complemento beta, independiente y no oficial para Jellyfin Server **exactamente 10.11.11**. Permite aplicar por ID de usuario una política que impide que el core conserve determinadas categorías de UserData de reproducción.
+Para una cuenta de navegación privada, elige **Incógnito** en el panel del complemento. Cada política se vincula al identificador de la cuenta y sobrevive a los cambios de nombre.
 
-## Qué protege
+![Reproducción privada](../packaging/private-playback.png)
 
-El preset **Navegación privada completa** conserva el valor previo de:
+**Importante antes de actualizar** — Al iniciar el servidor y al guardar la configuración, se borran permanentemente las posiciones de reanudación de los elementos de la biblioteca para las cuentas con el progreso desactivado. Esto también se aplica a la configuración heredada de la beta. Una cuenta normal conserva sus datos.
 
-- posición de reanudación y su efecto en «Continuar viendo»;
-- estado visto/no visto, incluidos los cambios manuales por API;
-- contador de reproducciones y fecha de última reproducción.
+## Actualización desde la beta
 
-No borra datos antiguos al activarse. Favoritos, valoración y preferencias de pista de audio/subtítulos siguen funcionando. Tampoco altera permisos, contraseñas, dispositivos, autenticación ni logs de seguridad.
+1. Haz una copia de seguridad de Jellyfin y conserva el archivo `plugins/configurations/Jellyfin.Plugin.PrivatePlayback.xml`.
+2. Comprueba que el servidor esté en **12.4**. La beta 0.9.0 solo funciona en 10.11.11. Evita reproducir contenido privado durante el cambio de versión.
+3. En **Panel de control → Complementos → Repositorios**, conserva el repositorio anterior o añade **Private Playback** con [este manifiesto](https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/main/manifest.json).
+4. En **Catálogo → Private Playback**, instala **1.0.0.0** y reinicia Jellyfin. La beta tenía las actualizaciones automáticas desactivadas. Esta primera actualización puede requerir selección manual en el catálogo.
+5. Abre el complemento y comprueba que la protección esté activa y que el servidor indique **12.4.0.0**. Elige la cuenta, selecciona **Incógnito**, guarda y vuelve a abrir el panel.
 
-El botón «Visto» puede continuar visible: Jellyfin 10.11.11 no ofrece un punto oficial para retirarlo por usuario en todos los clientes. La garantía está en el servidor; después de la petición, el estado persistente continúa siendo el permitido por la política.
+## Qué recuerda cada cuenta
 
-Otros complementos como Playback Reporting, Webhook o Trakt pueden registrar eventos por su cuenta. Private Playback no bloquea eventos ni toca bases de datos ajenas.
+| Modo | Efecto |
+| --- | --- |
+| Normal | Jellyfin guarda los datos según sus ajustes habituales. |
+| Historial privado | Borra la posición de reanudación y conserva el estado de visto, el contador y la última fecha. Hereda la selección del modo privado de la beta. |
+| Incógnito | Aplica el borrado de progreso de Historial privado y conserva la selección previa de audio y subtítulos. Evita las nuevas entradas de inicio y fin de reproducción del usuario principal en la actividad del panel. |
+| Personalizada | Permite elegir por separado si se actualizan el progreso, el estado de visto y el historial. |
 
-## Instalación
+Los favoritos y las valoraciones se pueden seguir cambiando. La barra funciona en directo. Al salir, el contenido protegido empieza desde el principio. Si el panel indica que quedan posiciones pendientes, comprueba los permisos y la disponibilidad de la biblioteca y vuelve a guardar. Para borrar también el estado de visto, el contador y la fecha, detén la reproducción y abre **Datos de reproducción existentes**. Revisa la vista previa y el nombre de la cuenta antes de confirmar. La limpieza es irreversible y conserva los favoritos, las valoraciones y las pistas. Las entradas de actividad antiguas y los datos de otros complementos permanecen intactos.
 
-### Método recomendado: repositorio de plugins de Jellyfin
+## Límites importantes
 
-1. Abre **Panel de control → Plugins → Repositorios**.
-2. Añade un repositorio con estos datos:
+El administrador puede ver sesiones en directo. Los registros de diagnóstico, el cliente, el proxy y otros complementos pueden guardar títulos. La página avisa si reconoce complementos activos de informes o sincronización. Revisa sus exclusiones por usuario por separado. Los registros de autenticación y seguridad siguen funcionando.
 
-   **Nombre**
+El complemento oculta los botones compatibles de visto y no visto en Jellyfin Web servido por el propio servidor. Recarga la página tras instalarlo. El cambio se hace en memoria y los archivos del cliente se mantienen intactos. Otros clientes, aplicaciones nativas, cachés o políticas de contenido estrictas pueden seguir mostrando esos botones. El servidor aplica la protección aunque el botón aparezca.
 
-   ```text
-   Private Playback
-   ```
+El panel sigue el idioma de la interfaz web. Admite inglés, español, portugués, francés, italiano, chino tradicional, japonés, ruso, coreano, alemán, hindi, árabe, bengalí y urdu. El árabe y el urdu se muestran de derecha a izquierda.
 
-   **URL**
-
-   ```text
-   https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/main/manifest.json
-   ```
-
-3. Guarda el repositorio.
-4. Abre el catálogo de plugins.
-5. Busca **Private Playback** e instálalo.
-6. Reinicia Jellyfin cuando se solicite.
-7. Abre **Panel de control → Plugins → Private Playback**.
-8. Confirma **Protección activa** y versión del servidor `10.11.11.0` antes de confiar en una política privada.
-
-### Instalación manual alternativa
-
-1. Descarga `private-playback_0.9.0.0.zip` y `SHA256SUMS` desde la Release `v0.9.0` de GitHub.
-2. Comprueba el ZIP con `SHA256SUMS`.
-3. Detén Jellyfin.
-4. Crea `plugins/Private Playback_0.9.0.0` bajo el directorio de plugins de Jellyfin.
-5. Extrae el ZIP directamente ahí; la DLL y `meta.json` deben quedar en la raíz de esa carpeta.
-6. Inicia Jellyfin.
-7. Abre **Panel de control → Plugins → Private Playback**.
-8. Confirma **Protección activa** y versión `10.11.11.0`.
-
-Si el estado está inactivo, todos los usuarios conservan el comportamiento normal de Jellyfin. No des por supuesta la privacidad.
-
-## Crear «Invitado» y activar privacidad completa
-
-1. En **Panel de control → Usuarios**, crea `Invitado` y limita sus bibliotecas/permisos según necesites.
-2. Abre la configuración de Private Playback.
-3. Localiza `Invitado`; no escribas GUIDs manualmente.
-4. Selecciona **Navegación privada completa**.
-5. Guarda.
-6. Cierra y vuelve a abrir la página para confirmar la política y el estado activo.
-
-En modo personalizado puedes decidir si se permiten el progreso, el estado visto y el historial (contador + última fecha). Las combinaciones actúan sobre conceptos persistidos reales de Jellyfin 10.11.11.
-
-## Borrar datos anteriores
-
-Activar una política no toca el historial previo. Para borrarlo de forma explícita:
-
-1. Pulsa **Vista previa de elementos afectados**.
-2. Revisa la cantidad.
-3. Pulsa **Eliminar datos de reproducción** y confirma.
-
-La operación solo pone a cero posición/contador, elimina la última fecha y deja el elemento como no visto para ese usuario. Conserva favorito, valoración y pistas elegidas. Es idempotente e irreversible.
-
-## Comprobación rápida
-
-1. Reproduce parte de una película de más de cinco minutos como `Invitado` y detén la reproducción.
-2. Consulta `GET /UserItems/{itemId}/UserData` autenticado como `Invitado`: la posición debe seguir en su valor anterior (cero si no había datos).
-3. Ejecuta `POST /UserPlayedItems/{itemId}` con el token de `Invitado`.
-4. Vuelve a consultar UserData: `Played` debe continuar en `false` si no había estado previo.
-5. Reinicia Jellyfin, vuelve a iniciar sesión y repite la consulta.
-6. Con un usuario normal, repite el marcado: su `Played` sí debe quedar en `true`.
-
-El plan manual completo está en `docs/MANUAL_TEST_PLAN.md`.
-
-## Desinstalación
-
-Detén Jellyfin, retira la carpeta binaria del complemento y vuelve a iniciarlo. El core recupera su registro normal y los UserData existentes siguen siendo válidos. La desinstalación no restaura una limpieza solicitada ni elimina automáticamente la configuración XML.
-
-## Limitaciones verificadas
-
-- Solo Jellyfin 10.11.11 está declarado compatible.
-- No se oculta el botón «Visto» y no se parchea jellyfin-web.
-- No se impide el registro independiente de otros plugins.
-- La matriz automatizada usa API real y media generada; no certifica visualmente cada cliente, transcodificador, acelerador o formato de subtítulo.
-- El Quality Gate de SonarQube no se ejecutó localmente por falta de servidor/credenciales/Java 21; el workflow está preparado y no se afirma un resultado inexistente.
+Si el estado está inactivo o la configuración es inválida, Jellyfin puede volver a guardar el historial. Restaura una copia válida del XML con el servidor detenido. Comprueba el estado después de cada actualización. Si la protección de actividad aparece como no disponible, el panel puede registrar reproducciones.

@@ -1,33 +1,19 @@
-# Security audit notes
+# Privacy and operational boundaries
 
-## Attack surface
+| Area | Release behaviour |
+| --- | --- |
+| Access | Status, preview and full cleanup require Jellyfin elevation. An ordinary account receives 403 on status. The authenticated web helper derives identity from Jellyfin's claim and returns only a Boolean. |
+| Server enforcement | The effective manager filters writes for protected accounts even when a client ignores the UI or submits direct user-data updates. The visual helper is optional. |
+| Validation | Invalid IDs, duplicates, unknown modes, unsupported schemas, over 2,048 policies and display names over 256 characters are rejected. Invalid XML at startup leaves normal persistence enabled with an inactive status. |
+| Dashboard | User names and plugin names are inserted using textContent. The web extension checks same-origin URLs, uses the existing client and stores no credentials. |
+| Persistence | The plugin has no separate playback database. The resume index reads distinct candidate IDs via EF Core. Writes use Jellyfin's manager. Cleanup is per account and may require a retry after a storage error. |
+| Visibility | Current sessions, operational logs, authentication, security activity and other event consumers remain available. Incognito omits only new core playback start and stop activity entries for the primary user. |
+| Distribution | Version-specific guard, locked dependencies, ZIP checksums, CI, package audits and a local SonarQube analysis. |
 
-The plugin adds one authenticated dashboard page, ordinary plugin configuration, one elevated read endpoint and one elevated destructive endpoint. It adds no listener, external request, uploaded file, command execution, dynamic assembly load, raw SQL or custom credential store.
+## Residual limitations
 
-## Review results
+An administrator can disable the plugin or change policies. Another plugin can write its own records or replace a service. Existing dashboard entries, retained deleted media, diagnostics, device caches, Trakt, Webhook, Playback Reporting, proxies and backups can contain historical data. Uninstalling the plugin restores normal playback recording. Recover deleted positions from backups only.
 
-| Concern | Review/control | Result |
-| --- | --- | --- |
-| Authorization | Controller class uses Jellyfin `RequiresElevation`; integration normal user received 403 | Verified |
-| IDOR | Elevated caller only; route ID resolves through `IUserManager`; missing user returns 404; operation remains one user | Verified by unit/integration |
-| CSRF | Dashboard writes through authenticated Jellyfin `ApiClient`; no anonymous/cookie-only custom endpoint | No independent bypass identified |
-| XSS | User/config strings assigned with `textContent`; no `innerHTML`, `eval` or generated untrusted markup | Verified static tests |
-| Injection/traversal/SSRF | Fixed routes/resources; GUID route constraint; no user-controlled path, command, SQL or outbound URL | No applicable sink identified |
-| Deserialization | Jellyfin XML serializer into fixed configuration type; strict schema/entry validation; failure publishes normal policies | Verified invalid/corrupt cases |
-| DoS | 2,048-entry and 256-character display-name limits; fixed 512 locks; no per-event I/O beyond core | Controls present |
-| Race conditions | Pre-transaction baseline/filter under `(user,item)` stripe; maintenance shares stripe; concurrent API/runtime tests | Verified within covered cases |
-| Secrets/logging | No tokens/passwords/item names/positions logged by plugin; focused repository scan passed | Verified within scan scope |
-| Security logging | Decorator affects only UserData; authentication/activity/security paths untouched | Verified architectural boundary and real login |
-| Fail-safe | ABI/config/baseline failures retain or delegate normal Jellyfin behaviour | Verified guard/corruption; baseline-null branch unit-covered indirectly by build only |
-| Supply chain | Exact locks, no bundled dependency, official CLI vulnerability query returned none | Verified at execution-time snapshot |
+The stale-edit check reduces conflicting dashboard edits. It does not provide transactional comparison across multiple clients. Stop playback on the selected account during migration and destructive maintenance. Check status and the pending-cleanup warning before relying on protection.
 
-## Residual risks
-
-- A future Jellyfin ABI can change private implementation behaviour; exact activation guard prevents silent compatibility but creates availability-of-privacy dependence on the status check.
-- Another plugin can replace the same service. Private Playback refuses ambiguous decoration rather than guessing order.
-- Reporting/scrobbling plugins and Jellyfin technical logs can contain activity outside core UserData.
-- A client may render an optimistic watched icon until refreshing server state.
-- SonarQube Hotspots were not server-reviewed in this environment.
-- The custom secret scan does not inspect Git history and is less comprehensive than a dedicated secret-scanning service.
-
-No critical/blocker issue was found by the executed local review, but that statement is limited to these checks and is not a Sonar Quality Gate or a guarantee of absence of vulnerabilities.
+See [security policy](../SECURITY.md) for reporting and [tests](TEST_RESULTS.md) for the scope of verification.
