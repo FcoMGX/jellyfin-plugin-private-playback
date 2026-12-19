@@ -462,7 +462,7 @@ status=$(api GET '/PrivatePlayback/Status' "$admin_token")
 jq -e '.IsActive == false' <<<"$status" >/dev/null || fail "corrupt configuration claims protection"
 private_auth_a=$(auth PrivateUser private-pass private-device-corrupt)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
-api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":false,"PlayCount":3}' >/dev/null
+api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3}' >/dev/null
 corrupt_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
 jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 33000000 and (.PlayCount // .playCount) == 3' <<<"$corrupt_result" >/dev/null \
     || fail "corrupt configuration did not fall back to normal behaviour"
@@ -476,9 +476,14 @@ start_server
 private_auth_a=$(auth PrivateUser private-pass private-device-recovered)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
 api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "old progress survived startup"
-api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":44000000,"Played":true,"PlayCount":4}' >/dev/null
+api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":44000000,"Played":false,"PlayCount":4}' >/dev/null
+for route in "/UserPlayedItems/$item_id" "/Users/$private_id/PlayedItems/$item_id"; do
+    api DELETE "$route" "$private_token_a" | jq -e '.Played == true and .PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "unwatch changed protected data"
+done
+api GET "/UserItems/Resume?UserId=$private_id" "$private_token_a" | jq -e '.Items | length == 0' >/dev/null || fail "direct progress update restored Continue Watching"
+pass "direct resume and both current and legacy unwatch requests leave protected history unchanged"
 recovered_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
-jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .played // false) == false and (.PlayCount // .playCount) == 3' <<<"$recovered_result" >/dev/null \
+jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .played // false) == true and (.PlayCount // .playCount) == 3' <<<"$recovered_result" >/dev/null \
     || fail "restored policy did not resume protection"
 pass "restoring valid configuration clears resume positions and protects existing history"
 
@@ -495,6 +500,8 @@ if grep -q 'Loaded plugin: Private Playback' "$test_root/server-console-$run_num
 fi
 private_auth_a=$(auth PrivateUser private-pass private-device-uninstalled)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
+api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .Played == true and .PlayCount == 3' >/dev/null || fail "protected state was masked instead of persisted"
+pass "protected state verified after restart without the plugin"
 api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":550000000,"Played":true,"PlayCount":5}' >/dev/null
 uninstalled_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
 jq -e \
