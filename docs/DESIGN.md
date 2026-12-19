@@ -10,7 +10,7 @@ Version 1.0 adds a server-delivered web helper and optional filtering of the two
 
 - Keep administrator visibility of active streams, current position, authentication and session events.
 - Keep normal accounts on the core code paths. Let users seek, change tracks during playback, rate items and manage favourites.
-- Freeze previously watched items and historical counts until the administrator explicitly clears that history. This can leave existing Next Up entries.
+- Freeze previously watched items and historical counts until the administrator explicitly clears that history. Suppress the general Next Up feed and retain per-series navigation.
 - Do not delete external reporting data. Warn about recognised active integrations so administrators can configure each separately.
 - Avoid editing installed web files. A missed client-side selector can result in a visible button but cannot grant a write blocked by the manager.
 - Prefer visible inactive status when contracts change. Do not promise anonymity or suppress operational logs.

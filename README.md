@@ -21,6 +21,8 @@ For a private guest account, select **Incognito**. Favourites and ratings still 
 
 The plugin hides supported watched and unwatched actions in the official Jellyfin Web served by this server. It extends the web index in memory and leaves the installed client files intact. Reload once after installation. Native applications, separately hosted clients, strict content policies or a cached index can still show those actions. Server-side protection applies independently.
 
+In Incognito and Private history, the general Next Up and resume feeds are empty. The bundled web helper hides those rows, Continue Listening, Continue Reading and the classic music suggestions for recent and frequent plays. Movie recommendations based on prior playback are filtered. Favourites, normal library browsing and per-series episode navigation remain available. Custom policies use the watched, progress and history switches independently. Previously watched items may still be identifiable in other views until explicitly cleared.
+
 The dashboard supports English, Spanish, Portuguese, French, Italian, Traditional Chinese, Japanese, Russian, Korean, German, Hindi, Arabic, Bengali and Urdu. It follows the web interface language, with right-to-left layout for Arabic and Urdu and an English fallback.
 
 ## Install or upgrade

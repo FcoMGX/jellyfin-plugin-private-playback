@@ -20,6 +20,16 @@ Missing accounts are skipped. Deleted items retained for a future library reatta
 
 ## Web controls
 
-An ASP.NET Core startup filter adds one same-origin deferred script to eligible HTML responses for `/web/` and `/web/index.html`, including base-path deployments. It leaves files on disk intact. Other responses, partial requests, streaming and encoded content bypass the transformation. The HTML has no user data. The authenticated `GET /PrivatePlayback/Me/HideWatched` returns a non-cacheable Boolean for the signed-in user.
+An ASP.NET Core startup filter adds one same-origin deferred script to eligible HTML responses for `/web/` and `/web/index.html`, including base-path deployments. It leaves files on disk intact. Other responses, partial requests, streaming and encoded content bypass the transformation. The HTML has no user data. The authenticated `GET /PrivatePlayback/Me/Controls` returns three non-cacheable visibility flags for the signed-in user.
 
 The script uses the existing client, discards late answers after account changes and removes its CSS when protection is absent or the check fails. It targets watched buttons on detail pages, cards, lists and multi-selection menus. Other clients can still display those actions. Persistence always follows server policy.
+
+## Personalised sections
+
+An MVC convention adds a scoped filter to four named Jellyfin.Api methods only. The original controller runs first. Successful results for the current authenticated viewer respect the progress, watched and history switches independently. Ordinary accounts, another user's results, error responses and other controllers pass through.
+
+- Progress disabled returns empty current and legacy resume feeds. Jellyfin can otherwise include a partially watched series even with zero saved positions.
+- Watched status protected returns an empty general Next Up feed. Queries for one series stay available for navigation. The built-in web helper hides the Next Up row on the series page.
+- History protected removes only movie recommendation categories based on earlier playback. Recommendations based on likes remain available. The helper also hides recent and frequent playback rows in the classic music suggestions view.
+
+The plugin does not overwrite home screen settings, browser history, third-party storage or the play queue. Preserved historical state can still be read through item details or filters. To remove it, use the separate explicit cleanup.

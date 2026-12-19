@@ -13,7 +13,7 @@ Useful reports identify the plugin version, exact Jellyfin version, affected end
 ## Security boundaries
 
 - Only Jellyfin's elevated-administrator policy can access plugin status and cleanup endpoints. Built-in plugin-configuration routes retain Jellyfin's own administrator checks.
-- Enforcement is keyed by Jellyfin user ID. The authenticated web helper only reports a Boolean for the signed-in user and sets no-store headers.
+- Enforcement is keyed by Jellyfin user ID. The authenticated web helper only reports three visibility flags for the signed-in user and sets no-store headers.
 - An administrator disabling progress opts that user into permanent resume deletion on save and on startup. The explicit four-field cleanup requires separate confirmation.
 - The plugin opens no sockets, makes no outbound requests, executes no commands and stores no playback-history database.
 - User names are display-only and inserted with DOM `textContent`.

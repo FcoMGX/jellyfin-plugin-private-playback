@@ -2,7 +2,7 @@
 
 | Area | Release behaviour |
 | --- | --- |
-| Access | Status, preview and full cleanup require Jellyfin elevation. An ordinary account receives 403 on status. The authenticated web helper derives identity from Jellyfin's claim and returns only a Boolean. |
+| Access | Status, preview and full cleanup require Jellyfin elevation. An ordinary account receives 403 on status. The authenticated web helper derives identity from Jellyfin's claim and returns only three visibility flags. |
 | Server enforcement | The effective manager filters writes for protected accounts even when a client ignores the UI or submits direct user-data updates. The visual helper is optional. |
 | Validation | Invalid IDs, duplicates, unknown modes, unsupported schemas, over 2,048 policies and display names over 256 characters are rejected. Invalid XML at startup leaves normal persistence enabled with an inactive status. |
 | Dashboard | User names and plugin names are inserted using textContent. The web extension checks same-origin URLs, uses the existing client and stores no credentials. |

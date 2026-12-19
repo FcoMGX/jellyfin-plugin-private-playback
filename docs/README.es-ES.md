@@ -31,6 +31,10 @@ El administrador puede ver sesiones en directo. Los registros de diagnóstico, e
 
 El complemento oculta los botones compatibles de visto y no visto en Jellyfin Web servido por el propio servidor. Recarga la página tras instalarlo. El cambio se hace en memoria y los archivos del cliente se mantienen intactos. Otros clientes, aplicaciones nativas, cachés o políticas de contenido estrictas pueden seguir mostrando esos botones. El servidor aplica la protección aunque el botón aparezca.
 
+En Incógnito e Historial privado se vacían las listas generales de «A continuación» y «Seguir viendo». Jellyfin Web oculta también «Seguir escuchando», «Seguir leyendo» y las listas de música reciente y frecuente de la vista clásica. Se filtran las recomendaciones de películas basadas en reproducciones previas. Se mantienen los favoritos y la navegación entre episodios. El modo personalizado aplica cada opción por separado.
+
+El historial anterior puede seguir siendo visible en fichas y filtros hasta que lo borres expresamente. El complemento no borra el historial del navegador ni controla los datos locales de otros clientes.
+
 El panel sigue el idioma de la interfaz web. Admite inglés, español, portugués, francés, italiano, chino tradicional, japonés, ruso, coreano, alemán, hindi, árabe, bengalí y urdu. El árabe y el urdu se muestran de derecha a izquierda.
 
 Si el estado está inactivo o la configuración es inválida, Jellyfin puede volver a guardar el historial. Restaura una copia válida del XML con el servidor detenido. Comprueba el estado después de cada actualización. Si la protección de actividad aparece como no disponible, el panel puede registrar reproducciones.

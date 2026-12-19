@@ -6,6 +6,7 @@ All notable changes follow Semantic Versioning. Dates use ISO 8601.
 
 - Target Jellyfin Server 12.4 and .NET 10. Keep the plugin GUID and existing policies.
 - **Breaking change** — Startup and settings saves permanently clear resume positions on library items for all accounts with progress disabled, including existing private policies. Back up first.
+- Suppress protected resume and general Next Up feeds, recent music rows and movie suggestions derived from playback. Keep per-series navigation and favourite recommendations.
 - Hide supported watched and unwatched actions in the built-in Jellyfin Web for protected accounts.
 - Include catalog art and German, Hindi, Arabic, Bengali and Urdu translations, with right-to-left layout for Arabic and Urdu.
 - Add opt-in Incognito to freeze track choices and omit new primary-user playback start/stop entries from dashboard activity.
