@@ -56,6 +56,9 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         Version serverVersion)
     {
         var activityAvailable = RegisterActivityFilters(serviceCollection);
+        serviceCollection.AddScoped<PlaybackSectionsFilter>();
+        serviceCollection.Configure<Microsoft.AspNetCore.Mvc.MvcOptions>(options =>
+            options.Conventions.Add(new PlaybackSectionsConvention()));
         serviceCollection.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, WebControlsStartupFilter>();
         serviceCollection.Remove(originalRegistration);
         serviceCollection.AddSingleton(provider =>

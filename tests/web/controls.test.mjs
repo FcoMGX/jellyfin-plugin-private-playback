@@ -16,8 +16,9 @@ test('watched actions follow only the current same-origin account across sign-ou
     globalThis.addEventListener = window.addEventListener.bind(window);
     let account;
     let requests = 0;
-    let result = true;
-    const url = '/jellyfin/PrivatePlayback/Me/HideWatched';
+    const both = { HideWatched: true, HideResume: true, HideHistory: true };
+    let result = both;
+    const url = '/jellyfin/PrivatePlayback/Me/Controls';
     globalThis.ApiClient = {
         getCurrentUserId: () => account,
         getUrl: () => url,
@@ -37,6 +38,7 @@ test('watched actions follow only the current same-origin account across sign-ou
     assert.equal(requests, 0);
     await refresh('private');
     assert.ok(hidden());
+    assert.match(document.head.textContent, /#recentlyPlayed/);
     for (const button of document.querySelectorAll('button')) {
         const visibility = window.getComputedStyle(button).display;
         assert.equal(visibility === 'none', !button.classList.contains('btnUserRating'));
@@ -46,12 +48,20 @@ test('watched actions follow only the current same-origin account across sign-ou
     const delayed = Promise.withResolvers();
     result = delayed.promise;
     await refresh('private');
-    result = false;
+    result = { HideWatched: false, HideResume: false };
     await refresh('normal');
-    delayed.resolve(true);
+    delayed.resolve(both);
     await wait(10);
     assert.ok(!hidden());
-    result = true;
+    result = { HideWatched: true, HideResume: false };
+    await refresh('custom');
+    assert.match(document.head.textContent, /nextUpItemsSection/);
+    assert.doesNotMatch(document.head.textContent, /resumableSection/);
+    result = { HideWatched: false, HideResume: true };
+    await refresh('custom');
+    assert.doesNotMatch(document.head.textContent, /nextUpItemsSection/);
+    assert.match(document.head.textContent, /resumableSection/);
+    result = both;
     await refresh('private');
     assert.ok(hidden());
     const before = requests;

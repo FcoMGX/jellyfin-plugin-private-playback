@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     const style = document.createElement('style');
-    style.textContent = `
+    const watched = `
         button[is="emby-playstatebutton"], button.btnPlaystate, button[data-method="markPlayed"],
         button.actionSheetMenuItem:is([data-id="markplayed"], [data-id="markunplayed"]) {
             display: none !important;
@@ -11,16 +11,41 @@
         }
     `;
 
+    // Home rows are reorderable. Jellyfin 12.4 distinguishes Next Up from
+    // Resume using the header wrapper, and identifies the media by its monitor.
+    const nextUp = `
+        #nextUpItemsSection, .noNextUpItems, .nextUpSection,
+        .homeSectionsContainer > .verticalSection:has(> .sectionTitleContainer):has(.itemsContainer[data-monitor="videoplayback,markplayed"]) {
+            display: none !important;
+        }
+    `;
+    const resume = `
+        #resumableSection,
+        .homeSectionsContainer > .verticalSection:has(> h2.sectionTitle):has(.itemsContainer:is([data-monitor="videoplayback,markplayed"], [data-monitor="audioplayback,markplayed"], [data-monitor="markplayed"])) {
+            display: none !important;
+        }
+    `;
+
+    const historyRows = `
+        #musicRecommendedPage #recentlyPlayed, #musicRecommendedPage #topPlayed {
+            display: none !important;
+        }
+    `;
+
     let account;
     let generation = 0;
     let timer;
 
-    function applyVisibility(hide) {
-        if (hide === true) {
-            document.head.append(style);
-        } else {
+    function applyVisibility(controls) {
+        const rules = (controls?.HideWatched === true ? watched + nextUp : '')
+            + (controls?.HideResume === true ? resume : '')
+            + (controls?.HideHistory === true ? historyRows : '');
+        if (!rules) {
             style.remove();
+            return;
         }
+        style.textContent = rules;
+        document.head.append(style);
     }
 
     async function refresh() {
@@ -36,14 +61,14 @@
         }
 
         try {
-            const url = new URL(client.getUrl('PrivatePlayback/Me/HideWatched'), document.baseURI);
+            const url = new URL(client.getUrl('PrivatePlayback/Me/Controls'), document.baseURI);
             if (url.origin !== location.origin) {
                 style.remove();
                 return;
             }
-            const hide = await client.ajax({ url: url.href, type: 'GET', dataType: 'json' });
+            const controls = await client.ajax({ url: url.href, type: 'GET', dataType: 'json' });
             if (version === generation && current === globalThis.ApiClient?.getCurrentUserId?.()) {
-                applyVisibility(hide);
+                applyVisibility(controls);
             }
         } catch {
             if (version === generation) {

@@ -26,12 +26,16 @@ public sealed class WebControlsTests
         {
             ControllerContext = new ControllerContext { HttpContext = context }
         };
-        Assert.False(controller.HideWatched());
+        Assert.Equal(new WebControls(false, false, false), controller.GetControls());
         var id = isPrivate ? user : Guid.NewGuid();
         context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("Jellyfin-UserId", id.ToString())]));
-        Assert.Equal(expected, controller.HideWatched());
+        Assert.Equal(new WebControls(expected, expected, expected), controller.GetControls());
+        registry.Publish(new Dictionary<Guid, PlaybackPolicy> { [id] = new PlaybackPolicy(false, true, true) });
+        Assert.Equal(new WebControls(false, active, false), controller.GetControls());
+        registry.Publish(new Dictionary<Guid, PlaybackPolicy> { [id] = new PlaybackPolicy(true, false, true) });
+        Assert.Equal(new WebControls(active, false, false), controller.GetControls());
         registry.PublishSafeDefault();
-        Assert.False(controller.HideWatched());
+        Assert.Equal(new WebControls(false, false, false), controller.GetControls());
     }
 
     [Theory]

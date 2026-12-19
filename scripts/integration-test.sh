@@ -262,8 +262,8 @@ done
 pass "the packaged catalog image and all 14 translations are accessible"
 page=$(api GET '/web/ConfigurationPage?name=Private%20Playback' "$admin_token")
 grep -q 'privatePlaybackConfigurationPage' <<<"$page" || fail "configuration page was not served"
-[[ "$(api GET /PrivatePlayback/Me/HideWatched "$private_token_a")" == true ]] || fail "private watched control"
-[[ "$(api GET /PrivatePlayback/Me/HideWatched "$normal_token")" == false ]] || fail "normal watched control"
+api GET /PrivatePlayback/Me/Controls "$private_token_a" | jq -e '.HideWatched and .HideResume and .HideHistory' >/dev/null || fail "private watched control"
+api GET /PrivatePlayback/Me/Controls "$normal_token" | jq -e '.HideWatched == false and .HideResume == false and .HideHistory == false' >/dev/null || fail "normal watched control"
 api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 2 and .Rating == 5' >/dev/null || fail "old progress survived activation"
 api GET "/UserItems/Resume?UserId=$private_id" "$private_token_a" | jq -e '.Items | length == 0' >/dev/null || fail "old progress in Continue Watching"
 pass "activating privacy removes pre-existing progress and keeps other fields"
@@ -463,6 +463,9 @@ jq -e '.IsActive == false' <<<"$status" >/dev/null || fail "corrupt configuratio
 private_auth_a=$(auth PrivateUser private-pass private-device-corrupt)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
 api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":true,"PlayCount":3}' >/dev/null
+api POST "/UserPlayedItems/$episode_one_id" "$private_token_a" >/dev/null
+wait_for_next_up "$private_id" "$private_token_a" "$series_id" "$episode_two_id" || fail "episode history missing before recovery"
+api GET "/Shows/NextUp?UserId=$private_id" "$private_token_a" | jq -e '.Items | length > 0' >/dev/null || fail "no prior Next Up results"
 corrupt_result=$(api GET "/UserItems/$item_id/UserData" "$private_token_a")
 jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 33000000 and (.PlayCount // .playCount) == 3' <<<"$corrupt_result" >/dev/null \
     || fail "corrupt configuration did not fall back to normal behaviour"
@@ -477,6 +480,16 @@ private_auth_a=$(auth PrivateUser private-pass private-device-recovered)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
 api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "old progress survived startup"
 api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":44000000,"Played":false,"PlayCount":4}' >/dev/null
+for feed in "/Shows/NextUp" "/UserItems/Resume" "/Users/$private_id/Items/Resume"; do
+    api GET "$feed" "$private_token_a" | jq -e '.TotalRecordCount == 0 and (.Items | length == 0)' >/dev/null || fail "private playback section was visible"
+done
+wait_for_next_up "$private_id" "$private_token_a" "$series_id" "$episode_two_id" || fail "per-series navigation unavailable"
+normal_auth=$(auth NormalUser normal-pass normal-device-recovered)
+normal_token=$(jq -er '.AccessToken // .accessToken' <<<"$normal_auth")
+for feed in "/Shows/NextUp" "/UserItems/Resume"; do
+    api GET "$feed" "$normal_token" | jq -e '.Items | length > 0' >/dev/null || fail "normal playback section was hidden"
+done
+pass "private Next Up and resume feeds hidden, normal feeds and per-series navigation preserved"
 for route in "/UserPlayedItems/$item_id" "/Users/$private_id/PlayedItems/$item_id"; do
     api DELETE "$route" "$private_token_a" | jq -e '.Played == true and .PlaybackPositionTicks == 0 and .PlayCount == 3' >/dev/null || fail "unwatch changed protected data"
 done

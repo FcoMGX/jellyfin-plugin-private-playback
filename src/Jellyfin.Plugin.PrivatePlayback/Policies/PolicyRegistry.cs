@@ -1,3 +1,5 @@
+using System.Security.Claims;
+
 namespace Jellyfin.Plugin.PrivatePlayback.Policies;
 
 /// <summary>
@@ -13,6 +15,12 @@ public sealed class PolicyRegistry
 
     /// <summary>Gets a value indicating whether a valid configuration was loaded.</summary>
     public bool IsValid => Volatile.Read(ref _snapshot) is not null;
+
+    internal PlaybackPolicy ForViewer(ClaimsPrincipal viewer, Guid? requested = null)
+        => Guid.TryParse(viewer.FindFirst("Jellyfin-UserId")?.Value, out var userId)
+            && userId != Guid.Empty && (!requested.HasValue || requested == userId)
+                ? GetPolicy(userId)
+                : PlaybackPolicy.Normal;
 
     internal Guid[] WithoutProgress()
         => Volatile.Read(ref _snapshot)?.Where(pair => !pair.Value.RememberProgress)
