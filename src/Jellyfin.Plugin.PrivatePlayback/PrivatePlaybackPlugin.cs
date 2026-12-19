@@ -100,6 +100,12 @@ public sealed class PrivatePlaybackPlugin : BasePlugin<PluginConfiguration>, IHa
             EmbeddedResourcePath = resourcePrefix + ".Configuration.Web.config.js"
         };
 
+        yield return new PluginPageInfo
+        {
+            Name = "PrivatePlayback.controls.js",
+            EmbeddedResourcePath = resourcePrefix + ".Configuration.Web.controls.js"
+        };
+
         foreach (var culture in SupportedCultures.All)
         {
             yield return new PluginPageInfo

@@ -13,7 +13,7 @@
   "ModePrivate": "完全私密",
   "ModeCustom": "自訂",
   "NormalDescription": "Jellyfin 會照常儲存進度、已觀看狀態與播放歷程。",
-  "PrivateDescription": "不會變更進度、已觀看狀態、播放次數及上次播放日期。",
+  "PrivateDescription": "不會變更已觀看狀態、播放次數及上次播放日期。",
   "CustomDescription": "分別選擇要保護的播放欄位。",
   "RememberProgress": "記住播放進度",
   "RememberProgressHelp": "允許變更續播位置與「繼續觀看」。",
@@ -35,7 +35,9 @@
   "LimitationTitle": "用戶端限制",
   "LimitationText": "Jellyfin 用戶端仍可能顯示已觀看控制項。以伺服器端保護為準；此外掛程式不會修改用戶端應用程式。",
   "ModeIncognito": "無痕模式",
-  "IncognitoDescription": "保留原本的播放紀錄、進度、觀看狀態與音軌及字幕選擇。控制台的活動紀錄不會新增播放項目。即時工作階段、診斷記錄和其他外掛仍可能顯示標題。",
+  "IncognitoDescription": "保留原本的播放紀錄、觀看狀態與音軌及字幕選擇。控制台的活動紀錄不會新增播放項目。即時工作階段、診斷記錄和其他外掛仍可能顯示標題。",
   "ChangedElsewhere": "其他工作階段已變更設定。請重新開啟此頁再儲存。",
-  "ReviewPlugins": "下列啟用的外掛可能保留個別的播放紀錄。請檢查私人帳號的設定。"
+  "ReviewPlugins": "下列啟用的外掛可能保留個別的播放紀錄。請檢查私人帳號的設定。",
+  "DeleteProgress": "停用進度記錄後，儲存設定及啟動伺服器時會永久刪除先前的續播位置。",
+  "CleanupPending": "部分位置無法清除，請重新儲存設定。"
 }

@@ -1,5 +1,5 @@
 const pluginId = 'bb23ffd1-026a-4598-8133-e77ae50ccad7';
-const supportedCultures = ['en-GB', 'es-ES', 'pt-PT', 'fr-FR', 'it-IT', 'zh-TW', 'ja-JP', 'ru-RU', 'ko-KR'];
+const supportedCultures = ['en-GB', 'es-ES', 'pt-PT', 'fr-FR', 'it-IT', 'zh-TW', 'ja-JP', 'ru-RU', 'ko-KR', 'de-DE', 'hi-IN', 'ar-SA', 'bn-BD', 'ur-PK'];
 
 export function selectCulture() {
     const requested = (document.documentElement.lang || 'en-GB').replace('_', '-').toLowerCase();
@@ -183,6 +183,17 @@ function readPolicies(view) {
         }));
 }
 
+function blocksProgress(policy) {
+    const mode = modeValue(policy.Mode);
+    return mode === '1' || mode === '3' || (mode === '2' && !policy.RememberProgress);
+}
+
+function confirmProgressRemoval(previous, updated, strings) {
+    const existing = new Set(previous.filter(blocksProgress).map(policy => userKey(policy.UserId)));
+    const affected = updated.filter(policy => blocksProgress(policy) && !existing.has(userKey(policy.UserId)));
+    return !affected.length || window.confirm([strings.DeleteProgress, ...affected.map(policy => policy.LastKnownName)].join('\n'));
+}
+
 function renderUsers(view, users, configuration, status, strings) {
     const container = view.querySelector('#privatePlaybackUsers');
     const policies = new Map(configuration.UserPolicies.map(policy => [userKey(policy.UserId), policy]));
@@ -243,7 +254,12 @@ export default function (view) {
                 Dashboard.alert(strings.ChangedElsewhere);
                 return;
             }
-            current.UserPolicies = readPolicies(view);
+            const updated = readPolicies(view);
+            if (!confirmProgressRemoval(current.UserPolicies, updated, strings)) {
+                save.disabled = false;
+                return;
+            }
+            current.UserPolicies = updated;
             const result = await ApiClient.updatePluginConfiguration(pluginId, current);
             Dashboard.processPluginConfigurationUpdateResult(result);
             await refresh();
@@ -263,6 +279,8 @@ export default function (view) {
         Dashboard.showLoadingMsg();
         try {
             strings = await loadStrings();
+            view.lang = selectCulture();
+            view.dir = ['ar-SA', 'ur-PK'].includes(view.lang) ? 'rtl' : 'ltr';
             localize(view, strings);
             const [configuration, users, status] = await Promise.all([
                 ApiClient.getPluginConfiguration(pluginId),
@@ -270,6 +288,7 @@ export default function (view) {
                 requestJson('PrivatePlayback/Status', 'GET'),
                 checkReportingPlugins(view)
             ]);
+            view.querySelector('#privatePlaybackPending').hidden = !status.CleanupPending;
             const detail = status.IsActive && status.ActivityFilterAvailable ? '' : status.Reason;
             reason.textContent = [detail, strings.ServerVersion, status.ServerVersion].join(' ').trim();
             message.textContent = status.IsActive ? strings.EnforcementActive : strings.EnforcementInactive;

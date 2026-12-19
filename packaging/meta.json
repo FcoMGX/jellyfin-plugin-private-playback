@@ -1,6 +1,6 @@
 {
   "category": "General",
-  "changelog": "Jellyfin 12.4 support, Incognito mode, safer configuration and multi-version playback protection.",
+  "changelog": "Jellyfin 12.4. Incognito mode, watched controls in Jellyfin Web and 14 languages. Disabling progress permanently deletes existing resume positions, including on upgrade.",
   "description": "Prevents selected users from persisting configured playback state.",
   "guid": "bb23ffd1-026a-4598-8133-e77ae50ccad7",
   "name": "Private Playback",
@@ -11,7 +11,7 @@
   "version": "1.0.0.0",
   "status": 0,
   "autoUpdate": true,
-  "imagePath": null,
+  "imagePath": "private-playback.png",
   "assemblies": [
     "Jellyfin.Plugin.PrivatePlayback.dll"
   ]

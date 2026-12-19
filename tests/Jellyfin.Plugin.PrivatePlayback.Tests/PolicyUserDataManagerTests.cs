@@ -27,7 +27,7 @@ public sealed class PolicyUserDataManagerTests
     }
 
     [Fact]
-    public void FullPrivatePreservesExistingPlaybackDataButAllowsOtherFields()
+    public void FullPrivateClearsProgressPreservingHistoryAndAllowingOtherFields()
     {
         var previousDate = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         var (manager, inner, _, user, item) = Create(
@@ -46,7 +46,7 @@ public sealed class PolicyUserDataManagerTests
         manager.SaveUserData(user, item, candidate, UserDataSaveReason.UpdateUserData, CancellationToken.None);
 
         var persisted = inner.Persisted(user, item);
-        Assert.Equal(100, persisted.PlaybackPositionTicks);
+        Assert.Equal(0, persisted.PlaybackPositionTicks);
         Assert.True(persisted.Played);
         Assert.Equal(3, persisted.PlayCount);
         Assert.Equal(previousDate, persisted.LastPlayedDate);
@@ -90,7 +90,7 @@ public sealed class PolicyUserDataManagerTests
         manager.SaveUserData(user, item, candidate, UserDataSaveReason.TogglePlayed, CancellationToken.None);
 
         var persisted = inner.Persisted(user, item);
-        Assert.Equal(250, persisted.PlaybackPositionTicks);
+        Assert.Equal(0, persisted.PlaybackPositionTicks);
         Assert.True(persisted.Played);
         Assert.Equal(4, persisted.PlayCount);
         Assert.Equal(previousDate, persisted.LastPlayedDate);
@@ -139,7 +139,7 @@ public sealed class PolicyUserDataManagerTests
             UserDataSaveReason.UpdateUserData);
 
         var persisted = inner.Persisted(user, item);
-        Assert.Equal(55, persisted.PlaybackPositionTicks);
+        Assert.Equal(0, persisted.PlaybackPositionTicks);
         Assert.False(persisted.Played);
         Assert.Equal(2, persisted.PlayCount);
         Assert.Equal(previousDate, persisted.LastPlayedDate);
@@ -256,9 +256,9 @@ public sealed class PolicyUserDataManagerTests
             CancellationToken.None);
 
         var persisted = inner.Persisted(user, item);
-        Assert.Equal(100, persisted.PlaybackPositionTicks);
+        Assert.Equal(0, persisted.PlaybackPositionTicks);
         Assert.False(persisted.Played);
-        Assert.Equal(1, inner.SaveCount);
+        Assert.Equal(2, inner.SaveCount);
     }
 
     [Fact]

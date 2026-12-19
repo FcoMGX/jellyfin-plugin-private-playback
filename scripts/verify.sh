@@ -24,11 +24,12 @@ while IFS= read -r shell_file; do
 done < <(rg --files -g '*.sh' | sort)
 
 node --input-type=module --check < src/Jellyfin.Plugin.PrivatePlayback/Configuration/Web/config.js
+node --check src/Jellyfin.Plugin.PrivatePlayback/Configuration/Web/controls.js
 mkdir -p artifacts
-node --experimental-test-coverage --test-coverage-include='**/config.js' \
+node --experimental-test-coverage --test-coverage-include='**/Configuration/Web/*.js' \
     --test-reporter=spec --test-reporter-destination=stdout \
     --test-reporter=lcov --test-reporter-destination=artifacts/web.lcov \
-    --test tests/web/config.test.mjs
+    --test tests/web/*.test.mjs
 
 # SonarScanner for .NET runs the JS coverage sensor inside the C# project.
 node --input-type=module <<'JS'

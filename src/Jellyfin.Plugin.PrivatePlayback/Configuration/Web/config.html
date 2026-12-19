@@ -19,6 +19,7 @@
                     <h3 data-i18n="StatusTitle">Enforcement status</h3>
                     <p id="privatePlaybackStatus" role="status"></p>
                     <p id="privatePlaybackStatusReason" class="fieldDescription"></p>
+                    <p id="privatePlaybackPending" hidden role="alert" data-i18n="CleanupPending">Some positions could not be cleared. Save again to retry.</p>
                     <aside id="privatePlaybackReports" hidden>
                         <p data-i18n="ReviewPlugins">Review these plugins for independent playback records.</p>
                         <ul></ul>
@@ -27,6 +28,7 @@
 
                 <form id="privatePlaybackConfigurationForm">
                     <div id="privatePlaybackUsers"></div>
+                    <p data-i18n="DeleteProgress">Disabling progress permanently deletes existing resume positions when settings are saved and on server startup.</p>
                     <button is="emby-button" type="submit" disabled class="raised button-submit block emby-button">
                         <span data-i18n="Save">Save</span>
                     </button>
@@ -34,14 +36,14 @@
 
                 <section class="verticalSection">
                     <h3 data-i18n="LimitationTitle">Client limitation</h3>
-                    <p data-i18n="LimitationText">Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications.</p>
+                    <p data-i18n="LimitationText">Some clients may still display watched controls. The server enforces the policy.</p>
                 </section>
             </div>
         </div>
 
         <template id="privatePlaybackUserTemplate">
             <article class="verticalSection privatePlaybackUser" data-user-id="">
-                <h3 data-name="userName">User</h3>
+                <h3 data-name="userName" dir="auto">User</h3>
                 <p data-name="missingUser" class="fieldDescription hide" data-i18n="UserMissing">This saved user ID no longer exists. Select Normal and save to remove this stale entry.</p>
                 <div class="selectContainer">
                     <label class="selectLabel" for="privatePlaybackMode" data-name="modeLabel" data-i18n="ModeLabel">Playback policy</label>

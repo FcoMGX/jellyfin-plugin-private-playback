@@ -7,8 +7,16 @@ public sealed class PolicyRegistry
 {
     private IReadOnlyDictionary<Guid, PlaybackPolicy>? _snapshot;
 
+    internal event Action? Published;
+
+    internal bool CleanupPending { get; set; }
+
     /// <summary>Gets a value indicating whether a valid configuration was loaded.</summary>
     public bool IsValid => Volatile.Read(ref _snapshot) is not null;
+
+    internal Guid[] WithoutProgress()
+        => Volatile.Read(ref _snapshot)?.Where(pair => !pair.Value.RememberProgress)
+            .Select(pair => pair.Key).ToArray() ?? [];
 
     /// <summary>Gets the effective policy for a user.</summary>
     /// <param name="userId">The immutable Jellyfin user id.</param>
@@ -28,6 +36,7 @@ public sealed class PolicyRegistry
         ArgumentNullException.ThrowIfNull(policies);
         var copy = new Dictionary<Guid, PlaybackPolicy>(policies);
         Volatile.Write(ref _snapshot, copy);
+        Published?.Invoke();
     }
 
     /// <summary>Atomically restores the fail-safe normal-behaviour snapshot.</summary>

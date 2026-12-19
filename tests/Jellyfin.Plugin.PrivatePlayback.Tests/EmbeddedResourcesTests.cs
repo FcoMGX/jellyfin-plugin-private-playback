@@ -30,6 +30,10 @@ public sealed class EmbeddedResourcesTests
     [InlineData("ja-JP")]
     [InlineData("ru-RU")]
     [InlineData("ko-KR")]
+    [InlineData("hi-IN")]
+    [InlineData("ar-SA")]
+    [InlineData("bn-BD")]
+    [InlineData("ur-PK")]
     public void NonLatinLocalesContainTranslatedCharacters(string culture)
     {
         var text = ReadResource($"Jellyfin.Plugin.PrivatePlayback.Localization.resources.{culture}.json");
@@ -52,8 +56,8 @@ public sealed class EmbeddedResourcesTests
     [Fact]
     public void SupportedCultureResourceNamesAreStableAndUnique()
     {
-        Assert.Equal(9, Cultures.Length);
-        Assert.Equal(9, Cultures.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(14, Cultures.Length);
+        Assert.Equal(14, Cultures.Distinct(StringComparer.Ordinal).Count());
         Assert.All(Cultures, culture =>
             Assert.Equal($"PrivatePlayback.i18n.{culture}.json", SupportedCultures.ResourceName(culture)));
     }

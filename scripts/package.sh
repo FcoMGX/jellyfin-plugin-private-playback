@@ -24,6 +24,7 @@ command -v zip >/dev/null
 mkdir -p "$artifact_dir" "$stage_root/install" "$stage_root/source/private-playback-$version"
 cp "$plugin_dll" "$stage_root/install/Jellyfin.Plugin.PrivatePlayback.dll"
 cp "$project_root/packaging/meta.json" "$stage_root/install/meta.json"
+cp "$project_root/packaging/private-playback.png" "$stage_root/install/private-playback.png"
 
 while IFS= read -r -d '' source_file; do
     relative=$source_file

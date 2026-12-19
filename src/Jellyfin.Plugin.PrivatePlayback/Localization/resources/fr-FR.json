@@ -13,7 +13,7 @@
   "ModePrivate": "Entièrement privée",
   "ModeCustom": "Personnalisée",
   "NormalDescription": "Jellyfin enregistre normalement la progression, l’état vu et l’historique de lecture.",
-  "PrivateDescription": "La progression, l’état vu, le nombre de lectures et la date de dernière lecture ne sont pas modifiés.",
+  "PrivateDescription": "L’état vu, le nombre de lectures et la date de dernière lecture ne sont pas modifiés.",
   "CustomDescription": "Choisissez séparément chaque donnée de lecture à protéger.",
   "RememberProgress": "Mémoriser la progression",
   "RememberProgressHelp": "Autorise la modification de la position de reprise et de Continuer à regarder.",
@@ -35,7 +35,9 @@
   "LimitationTitle": "Limitation des clients",
   "LimitationText": "Les clients Jellyfin peuvent continuer à afficher les commandes d’état vu. La protection côté serveur fait foi ; ce plugin ne modifie pas les applications clientes.",
   "ModeIncognito": "Navigation privée",
-  "IncognitoDescription": "Conserve l’historique, la progression, le statut de visionnage et les pistes. Omet les nouvelles lectures dans l’activité du tableau de bord. Les sessions en direct, les journaux de diagnostic et les autres extensions peuvent afficher les titres.",
+  "IncognitoDescription": "Conserve l’historique, le statut de visionnage et les pistes. Omet les nouvelles lectures dans l’activité du tableau de bord. Les sessions en direct, les journaux de diagnostic et les autres extensions peuvent afficher les titres.",
   "ChangedElsewhere": "Une autre session a modifié les paramètres. Rouvrez la page avant d’enregistrer.",
-  "ReviewPlugins": "Ces extensions actives peuvent conserver leur propre historique. Vérifiez leurs réglages pour les comptes privés."
+  "ReviewPlugins": "Ces extensions actives peuvent conserver leur propre historique. Vérifiez leurs réglages pour les comptes privés.",
+  "DeleteProgress": "Si la progression est désactivée, les positions de reprise sont effacées définitivement à l’enregistrement des paramètres et au démarrage du serveur.",
+  "CleanupPending": "Certaines positions n’ont pas pu être effacées. Enregistrez à nouveau."
 }

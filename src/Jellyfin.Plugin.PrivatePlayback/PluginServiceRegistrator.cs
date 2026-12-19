@@ -56,6 +56,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         Version serverVersion)
     {
         var activityAvailable = RegisterActivityFilters(serviceCollection);
+        serviceCollection.AddSingleton<Microsoft.AspNetCore.Hosting.IStartupFilter, WebControlsStartupFilter>();
         serviceCollection.Remove(originalRegistration);
         serviceCollection.AddSingleton(provider =>
             new PolicyUserDataManager(
@@ -64,6 +65,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
                 provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PolicyUserDataManager>>()));
         serviceCollection.AddSingleton<IUserDataManager>(provider =>
             provider.GetRequiredService<PolicyUserDataManager>());
+        serviceCollection.AddSingleton<IResumeIndex, ResumeIndex>();
+        serviceCollection.AddHostedService<ResumeCleanup>();
         serviceCollection.AddSingleton<IPlaybackDataMaintenance, PlaybackDataMaintenance>();
         serviceCollection.AddTransient(provider =>
         {
@@ -73,7 +76,8 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
                 active && valid,
                 GetStatusReason(active, valid, activityAvailable),
                 serverVersion.ToString(),
-                activityAvailable);
+                activityAvailable,
+                provider.GetRequiredService<Policies.PolicyRegistry>().CleanupPending);
         });
     }
 

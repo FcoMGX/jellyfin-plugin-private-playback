@@ -21,8 +21,8 @@ public sealed class PluginTests
         Assert.Contains("playback state", plugin.Description, StringComparison.Ordinal);
         Assert.Equal(Guid.Parse("bb23ffd1-026a-4598-8133-e77ae50ccad7"), plugin.Id);
         var pages = plugin.GetPages().ToArray();
-        Assert.Equal(11, pages.Length);
-        Assert.Equal(11, pages.Select(page => page.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(17, pages.Length);
+        Assert.Equal(17, pages.Select(page => page.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal("Private Playback", pages[0].Name);
         Assert.Equal("Private Playback.js", pages[1].Name);
         Assert.All(pages, page => Assert.False(string.IsNullOrWhiteSpace(page.EmbeddedResourcePath)));

@@ -13,7 +13,7 @@
   "ModePrivate": "Historial privado",
   "ModeCustom": "Personalizada",
   "NormalDescription": "Jellyfin guarda normalmente el progreso, el estado visto y el historial de reproducción.",
-  "PrivateDescription": "No se modifican el progreso, el estado visto, el número de reproducciones ni la fecha de última reproducción.",
+  "PrivateDescription": "No se modifican el estado visto, el número de reproducciones ni la fecha de última reproducción.",
   "CustomDescription": "Elige por separado cada campo de reproducción protegido.",
   "RememberProgress": "Recordar el progreso de reproducción",
   "RememberProgressHelp": "Permite cambiar la posición de reanudación y Seguir viendo.",
@@ -33,9 +33,11 @@
   "CleanupError": "Ha fallado la operación con los datos de reproducción.",
   "Loading": "Cargando…",
   "LimitationTitle": "Limitación de los clientes",
-  "LimitationText": "Los clientes pueden seguir mostrando el botón de visto. El servidor aplica la política al guardar los cambios.",
+  "LimitationText": "El complemento oculta los controles compatibles de «Visto» en Jellyfin Web servido por este servidor. Otros clientes pueden mostrarlos. El servidor aplica la política.",
   "ModeIncognito": "Incógnito",
-  "IncognitoDescription": "Conserva sin cambios el historial, el progreso, el estado de visto y las pistas elegidas. Omite las nuevas reproducciones en la actividad del panel. Las sesiones en directo, los registros de diagnóstico y otros complementos pueden mostrar los títulos.",
+  "IncognitoDescription": "Conserva sin cambios el historial, el estado de visto y las pistas elegidas. Omite las nuevas reproducciones en la actividad del panel. Las sesiones en directo, los registros de diagnóstico y otros complementos pueden mostrar los títulos.",
   "ChangedElsewhere": "Otra sesión ha cambiado la configuración. Abre de nuevo esta página antes de guardar.",
-  "ReviewPlugins": "Estos complementos activos pueden guardar su propio historial. Revisa sus ajustes para las cuentas privadas."
+  "ReviewPlugins": "Estos complementos activos pueden guardar su propio historial. Revisa sus ajustes para las cuentas privadas.",
+  "DeleteProgress": "Al desactivar el progreso, se borran permanentemente los puntos de reanudación anteriores al guardar y al iniciar el servidor.",
+  "CleanupPending": "Quedan posiciones sin borrar. Vuelve a guardar para reintentarlo."
 }

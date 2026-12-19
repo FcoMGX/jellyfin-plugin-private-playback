@@ -13,7 +13,7 @@
   "ModePrivate": "Private history",
   "ModeCustom": "Custom",
   "NormalDescription": "Jellyfin stores progress, watched state and playback history normally.",
-  "PrivateDescription": "Progress, watched state, play count and last-played date are not changed.",
+  "PrivateDescription": "Watched state, play count and last-played date are not changed.",
   "CustomDescription": "Choose each protected playback field separately.",
   "RememberProgress": "Remember playback progress",
   "RememberProgressHelp": "Allows resume position and Continue Watching to change.",
@@ -33,9 +33,11 @@
   "CleanupError": "The playback-data operation failed.",
   "Loading": "Loading…",
   "LimitationTitle": "Client limitation",
-  "LimitationText": "Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications.",
+  "LimitationText": "Private Playback hides supported watched controls in Jellyfin Web served by this server. Other clients can still show them. The server enforces the policy.",
   "ModeIncognito": "Incognito",
-  "IncognitoDescription": "Keeps playback history, progress, watched status and track choices unchanged. Skips new playback entries in dashboard activity. Live sessions, diagnostic logs and other plugins can still show titles.",
+  "IncognitoDescription": "Keeps playback history, watched status and track choices unchanged. Skips new playback entries in dashboard activity. Live sessions, diagnostic logs and other plugins can still show titles.",
   "ChangedElsewhere": "Settings changed in another session. Reopen this page before saving.",
-  "ReviewPlugins": "These active plugins can keep their own playback records. Review their settings for private users."
+  "ReviewPlugins": "These active plugins can keep their own playback records. Review their settings for private users.",
+  "DeleteProgress": "Disabling progress permanently deletes existing resume positions when settings are saved and on server startup.",
+  "CleanupPending": "Some positions could not be cleared. Save again to retry."
 }

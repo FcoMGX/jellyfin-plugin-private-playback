@@ -77,11 +77,13 @@ test('normalises locales and recovers from missing or incomplete dictionaries', 
     }
 });
 
-for (const culture of ['en-GB', 'es-ES', 'pt-PT', 'fr-FR', 'it-IT', 'zh-TW', 'ja-JP', 'ru-RU', 'ko-KR']) {
+for (const culture of ['en-GB', 'es-ES', 'pt-PT', 'fr-FR', 'it-IT', 'zh-TW', 'ja-JP', 'ru-RU', 'ko-KR', 'de-DE', 'hi-IN', 'ar-SA', 'bn-BD', 'ur-PK']) {
     test('renders ' + culture + ' and preserves named modes and equivalent user IDs', async () => {
         const { view, show, control, save, state } = setup(culture);
         assert.ok(save.disabled);
         await show();
+        assert.equal(view.lang, culture);
+        assert.equal(view.dir, ['ar-SA', 'ur-PK'].includes(culture) ? 'rtl' : 'ltr');
         assert.equal(view.querySelectorAll('article').length, 1);
         assert.equal(control('mode').value, '3');
         assert.equal(control('modeLabel').control, control('mode'));
@@ -199,4 +201,22 @@ test('handles empty installations and exposes limited activity support', async (
     state.users = [];
     await show();
     assert.equal(view.querySelector('#privatePlaybackUsers').textContent, en.NoUsers);
+});
+
+test('warns before wiping newly protected accounts and displays incomplete cleanup', async () => {
+    const { state, show, control, save, view } = setup();
+    state.config.UserPolicies = [];
+    state.status.CleanupPending = true;
+    await show();
+    assert.equal(view.querySelector('#privatePlaybackPending').hidden, false);
+    control('mode').value = '3';
+    window.confirm = () => false;
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves.length, 0);
+    assert.equal(save.disabled, false);
+    window.confirm = text => text.includes(en.DeleteProgress) && text.includes(state.users[0].Name);
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves.length, 1);
 });

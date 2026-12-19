@@ -12,7 +12,12 @@ internal static class SupportedCultures
         "zh-TW",
         "ja-JP",
         "ru-RU",
-        "ko-KR"
+        "ko-KR",
+        "de-DE",
+        "hi-IN",
+        "ar-SA",
+        "bn-BD",
+        "ur-PK"
     ];
 
     public static string ResourceName(string culture) => "PrivatePlayback.i18n." + culture + ".json";

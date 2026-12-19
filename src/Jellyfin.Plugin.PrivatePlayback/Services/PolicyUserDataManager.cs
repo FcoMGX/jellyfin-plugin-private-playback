@@ -200,6 +200,26 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         }
     }
 
+    internal void ClearResume(User user, BaseItem item)
+    {
+        lock (GetLock(user.Id, item.Id))
+        {
+            if (_policies.GetPolicy(user.Id).RememberProgress)
+            {
+                return;
+            }
+
+            var existing = _inner.GetUserData(user, item)
+                ?? throw new InvalidOperationException("Jellyfin did not provide the current playback record.");
+            if (existing.PlaybackPositionTicks != 0)
+            {
+                var cleared = Clone(existing);
+                cleared.PlaybackPositionTicks = 0;
+                _inner.SaveUserData(user, item, cleared, UserDataSaveReason.UpdateUserData, CancellationToken.None);
+            }
+        }
+    }
+
     internal bool ClearPersistedPlaybackData(
         User user,
         BaseItem item,
@@ -314,7 +334,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
 
         if (!policy.RememberProgress)
         {
-            candidate.PlaybackPositionTicks = baseline.PlaybackPositionTicks;
+            candidate.PlaybackPositionTicks = 0;
         }
 
         if (!policy.RememberWatched)
