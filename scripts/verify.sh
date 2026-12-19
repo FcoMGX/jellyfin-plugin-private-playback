@@ -30,6 +30,15 @@ node --experimental-test-coverage --test-coverage-include='**/config.js' \
     --test-reporter=lcov --test-reporter-destination=artifacts/web.lcov \
     --test tests/web/config.test.mjs
 
+# SonarScanner for .NET runs the JS coverage sensor inside the C# project.
+node --input-type=module <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+const report = 'artifacts/web.lcov';
+const data = readFileSync(report, 'utf8');
+writeFileSync(report, data.replace(/^SF:(.+)$/gm, (_, file) => 'SF:' + resolve(file)));
+JS
+
 if rg -n --hidden \
     --glob '!scripts/verify.sh' \
     --glob '!**/node_modules/**' \

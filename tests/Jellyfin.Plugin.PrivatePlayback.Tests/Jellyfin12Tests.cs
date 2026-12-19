@@ -184,6 +184,80 @@ public sealed class Jellyfin12Tests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RegistrationReportsTheEffectiveManagerAndCurrentConfiguration(bool replaceLater)
+    {
+        IServiceCollection services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(_registry);
+        services.AddSingleton<IUserDataManager, FakeUserDataManager>();
+        var original = services.Single(d => d.ServiceType == typeof(IUserDataManager));
+        PluginServiceRegistrator.InstallProtection(services, original, new Version(12, 4, 0, 0));
+        if (replaceLater)
+        {
+            services.AddSingleton<IUserDataManager>(_inner);
+        }
+
+        using var provider = services.BuildServiceProvider();
+        Assert.False(provider.GetRequiredService<EnforcementStatus>().IsActive);
+        _registry.Publish(ConfigurationValidator.ValidateAndBuild(Configuration(PolicyMode.FullPrivate)));
+        var status = provider.GetRequiredService<EnforcementStatus>();
+        Assert.False(status.ActivityFilterAvailable);
+        Assert.Equal(!replaceLater, status.IsActive);
+        Assert.Equal("12.4.0.0", status.ServerVersion);
+        Assert.Equal(!replaceLater, provider.GetRequiredService<IUserDataManager>() is PolicyUserDataManager);
+    }
+
+    [Fact]
+    public async Task PlaybackFilterKeepsOtherConsumersInRegistrationOrder()
+    {
+        IServiceCollection services = new ServiceCollection();
+        services.AddSingleton(_registry);
+        var first = Substitute.For<IEventConsumer<PlaybackStopEventArgs>>();
+        services.AddSingleton(first);
+        var registration = ServiceDescriptor.Scoped<IEventConsumer<PlaybackStopEventArgs>, StopConsumer>();
+        services.Add(registration);
+        PlaybackActivityFilter<PlaybackStopEventArgs>.Decorate(services, registration);
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var consumers = scope.ServiceProvider.GetServices<IEventConsumer<PlaybackStopEventArgs>>().ToArray();
+        Assert.Same(first, consumers[0]);
+        Assert.IsType<PlaybackActivityFilter<PlaybackStopEventArgs>>(consumers[1]);
+        var playback = new PlaybackStopEventArgs { Users = [_user] };
+        _registry.Publish(ConfigurationValidator.ValidateAndBuild(Configuration(PolicyMode.Incognito)));
+        await consumers[1].OnEvent(playback);
+        Assert.False(playback.PlayedToCompletion);
+        _registry.PublishSafeDefault();
+        await consumers[1].OnEvent(playback);
+        Assert.True(playback.PlayedToCompletion);
+    }
+
+    [Fact]
+    public void NormalDtoAndPrivateRatingUseTheAppropriateCorePath()
+    {
+        var manager = CreateManager(PlaybackPolicy.Normal);
+        manager.SaveUserData(_user, _item, new UpdateUserItemDataDto { Played = true }, UserDataSaveReason.TogglePlayed);
+        _registry.Publish(ConfigurationValidator.ValidateAndBuild(Configuration(PolicyMode.Incognito)));
+        manager.SaveUserData(_user, _item, new UpdateUserItemDataDto { Played = false, Likes = true }, UserDataSaveReason.UpdateUserRating);
+        var result = manager.GetUserDataDto(_item, _user);
+        Assert.NotNull(result);
+        Assert.True(result.Played);
+        Assert.Equal(10, result.Rating);
+        var detailed = manager.GetUserDataDto(_item, null, _user, new MediaBrowser.Controller.Dto.DtoOptions());
+        Assert.Equal(result.Rating, detailed?.Rating);
+    }
+
+    private sealed class StopConsumer : IEventConsumer<PlaybackStopEventArgs>
+    {
+        public Task OnEvent(PlaybackStopEventArgs eventArgs)
+        {
+            eventArgs.PlayedToCompletion = true;
+            return Task.CompletedTask;
+        }
+    }
+
     private PluginConfiguration Configuration(PolicyMode mode)
         => new() { UserPolicies = [new UserPlaybackPolicyConfiguration { UserId = _user.Id, Mode = mode }] };
 

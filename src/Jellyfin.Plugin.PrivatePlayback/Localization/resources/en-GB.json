@@ -36,5 +36,6 @@
   "LimitationText": "Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications.",
   "ModeIncognito": "Incognito",
   "IncognitoDescription": "Keeps playback history, progress, watched status and track choices unchanged. Skips new playback entries in dashboard activity. Live sessions, diagnostic logs and other plugins can still show titles.",
-  "ChangedElsewhere": "Settings changed in another session. Reopen this page before saving."
+  "ChangedElsewhere": "Settings changed in another session. Reopen this page before saving.",
+  "ReviewPlugins": "These active plugins can keep their own playback records. Review their settings for private users."
 }

@@ -35,12 +35,14 @@ done < <(git -C "$project_root" ls-files -z)
 find "$stage_root/install" "$stage_root/source" -type f -exec touch -d "@$source_date_epoch" {} +
 (
     cd "$stage_root/install"
-    find . -type f -print | LC_ALL=C sort | zip -X -q "$install_zip" -@
+    find . -type f -print | LC_ALL=C sort | zip -X -q "$stage_root/install.zip" -@
 )
+mv "$stage_root/install.zip" "$install_zip"
 (
     cd "$stage_root/source"
-    find . -type f -print | LC_ALL=C sort | zip -X -q "$source_zip" -@
+    find . -type f -print | LC_ALL=C sort | zip -X -q "$stage_root/source.zip" -@
 )
+mv "$stage_root/source.zip" "$source_zip"
 
 coverage_cobertura=$(find "$artifact_dir/test-results/final" -type f -name coverage.cobertura.xml -print -quit 2>/dev/null || true)
 coverage_opencover=$(find "$artifact_dir/test-results/final" -type f -name coverage.opencover.xml -print -quit 2>/dev/null || true)
@@ -55,8 +57,9 @@ if [[ -f "$coverage_cobertura" && -f "$coverage_opencover" && -f "$unit_results"
     find "$stage_root/evidence" -type f -exec touch -d "@$source_date_epoch" {} +
     (
         cd "$stage_root/evidence"
-        find . -type f -print | LC_ALL=C sort | zip -X -q "$evidence_zip" -@
+        find . -type f -print | LC_ALL=C sort | zip -X -q "$stage_root/evidence.zip" -@
     )
+    mv "$stage_root/evidence.zip" "$evidence_zip"
     hash_targets+=("$(basename "$evidence_zip")")
 fi
 

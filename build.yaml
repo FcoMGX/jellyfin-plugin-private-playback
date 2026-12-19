@@ -13,5 +13,5 @@ owner: "FcoMGX"
 artifacts:
   - "Jellyfin.Plugin.PrivatePlayback.dll"
 changelog: >
-  Initial beta for Jellyfin 12.4.0 with per-user policies, administrative
-  cleanup and nine dashboard localisations.
+  Jellyfin 12.4 support, opt-in Incognito mode, safer configuration,
+  cache-aware cleanup and protection for multi-version playback.

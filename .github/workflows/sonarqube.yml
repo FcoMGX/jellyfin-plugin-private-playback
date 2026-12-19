@@ -35,6 +35,8 @@ jobs:
         run: |
           dotnet restore PrivatePlayback.sln --locked-mode
           dotnet tool restore
+      - name: Install verification dependencies
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ripgrep
       - run: ./scripts/verify.sh
       - name: Begin SonarQube analysis
         env:
@@ -44,7 +46,7 @@ jobs:
           dotnet tool run dotnet-sonarscanner begin
           /k:"private-playback"
           /v:"1.0.0"
-          /d:sonar.javascript.lcov.reportPaths="artifacts/web.lcov"
+          /d:sonar.javascript.lcov.reportPaths="$PWD/artifacts/web.lcov"
           /d:sonar.host.url="$SONAR_HOST_URL"
           /d:sonar.token="$SONAR_TOKEN"
           /d:sonar.qualitygate.wait=true

@@ -281,6 +281,23 @@ private_resume_before=$(api GET "/UserItems/Resume?UserId=$private_id&Limit=20" 
 private_resume_before_ids=$(jq -c '(.Items // .items) | map(.Id // .id) | sort' <<<"$private_resume_before")
 pass "direct, repeated and concurrent manual watched changes are filtered server-side"
 
+# Exercise actual media delivery alongside the client playback reports.
+api GET "/Videos/$item_id/stream.mp4?static=true" "$private_token_a" > "$test_root/direct.mp4"
+cmp "$media_dir/private-playback-test.mp4" "$test_root/direct.mp4"
+api GET "/Videos/$item_id/stream.ts?static=false&VideoCodec=h264&AudioCodec=aac&AllowVideoStreamCopy=true&AllowAudioStreamCopy=true&PlaySessionId=remux01" "$private_token_a" > "$test_root/remux.ts"
+api GET "/Videos/$item_id/stream.ts?static=false&VideoCodec=h264&AudioCodec=aac&AllowVideoStreamCopy=false&EnableAutoStreamCopy=false&PlaySessionId=small01&MaxWidth=160&MaxHeight=90&VideoBitRate=180000" "$private_token_a" > "$test_root/small.ts"
+for video in remux small; do
+    "$ffmpeg_path" -v error -xerror -i "$test_root/$video.ts" -frames:v 1 -f null -
+done
+ffprobe_path=$(dirname "$ffmpeg_path")/ffprobe
+[[ -x "$ffprobe_path" ]] || ffprobe_path=$(command -v ffprobe)
+for pair in remux:320 small:160; do
+    width=$("$ffprobe_path" -v error -select_streams v:0 -show_entries stream=width -of json "$test_root/${pair%:*}.ts" | jq -er '.streams[0].width')
+    [[ "$width" == "${pair#*:}" ]] || fail "unexpected video width for $pair"
+done
+assert_private_baseline "$(api GET "/UserItems/$item_id/UserData" "$private_token_a")"
+pass "direct MP4, remux and downscaled transcode decode without changing the private baseline"
+
 start_payload_a=$(jq -cn --arg item "$item_id" '{ItemId:$item,PositionTicks:20000000,PlayMethod:"DirectPlay",PlaySessionId:"private-a",CanSeek:true}')
 start_payload_b=$(jq -cn --arg item "$item_id" '{ItemId:$item,PositionTicks:30000000,PlayMethod:"DirectPlay",PlaySessionId:"private-b",CanSeek:true}')
 api POST '/Sessions/Playing' "$private_token_a" "$start_payload_a" >/dev/null

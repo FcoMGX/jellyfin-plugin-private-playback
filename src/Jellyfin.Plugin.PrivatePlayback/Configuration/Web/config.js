@@ -134,12 +134,14 @@ async function previewCleanup(card, strings) {
     const resultElement = card.querySelector('[data-name="cleanupResult"]');
     const clear = card.querySelector('[data-name="clear"]');
     clear.disabled = true;
+    clear.hidden = true;
     resultElement.textContent = strings.Loading;
     try {
         const result = await requestJson(
             `PrivatePlayback/Users/${encodeURIComponent(card.dataset.userId)}/PlaybackData/Preview`,
             'GET');
         clear.disabled = !(result.AffectedItemCount > 0);
+        clear.hidden = clear.disabled;
         resultElement.textContent = strings.PreviewResult.replace('{count}', result.AffectedItemCount);
     } catch (error) {
         resultElement.textContent = strings.CleanupError;
@@ -155,6 +157,7 @@ async function clearPlaybackData(card, strings) {
     const resultElement = card.querySelector('[data-name="cleanupResult"]');
     const clear = card.querySelector('[data-name="clear"]');
     clear.disabled = true;
+    clear.hidden = true;
     resultElement.textContent = strings.Loading;
     try {
         const result = await requestJson(
@@ -197,9 +200,26 @@ function renderUsers(view, users, configuration, status, strings) {
         container.textContent = strings.NoUsers;
     }
     for (const card of container.querySelectorAll('.privatePlaybackUser')) {
-        card.querySelector('[data-name="preview"]').disabled = !status.IsActive || card.dataset.missing === 'true';
+        card.querySelector('details').hidden = card.dataset.missing === 'true';
+        card.querySelector('[data-name="preview"]').disabled = card.dataset.missing === 'true';
         card.querySelector('option[value="3"]').disabled = !status.ActivityFilterAvailable;
     }
+}
+
+async function checkReportingPlugins(view) {
+    const reports = view.querySelector('#privatePlaybackReports');
+    reports.hidden = true;
+    const list = reports.querySelector('ul');
+    list.replaceChildren();
+    const plugins = await ApiClient.getInstalledPlugins().catch(() => []);
+    for (const plugin of plugins) {
+        if (plugin.Status === 'Active' && /playback[ _-]?reporting|trakt|webhook|last[ .]?fm/i.test(plugin.Name)) {
+            const item = document.createElement('li');
+            item.textContent = plugin.Name;
+            list.appendChild(item);
+        }
+    }
+    reports.hidden = list.childElementCount === 0;
 }
 
 export default function (view) {
@@ -247,9 +267,11 @@ export default function (view) {
             const [configuration, users, status] = await Promise.all([
                 ApiClient.getPluginConfiguration(pluginId),
                 ApiClient.getUsers(),
-                requestJson('PrivatePlayback/Status', 'GET')
+                requestJson('PrivatePlayback/Status', 'GET'),
+                checkReportingPlugins(view)
             ]);
-            reason.textContent = [status.Reason, strings.ServerVersion, status.ServerVersion].join(' ');
+            const detail = status.IsActive && status.ActivityFilterAvailable ? '' : status.Reason;
+            reason.textContent = [detail, strings.ServerVersion, status.ServerVersion].join(' ').trim();
             message.textContent = status.IsActive ? strings.EnforcementActive : strings.EnforcementInactive;
             if (configuration.SchemaVersion !== 1 || !status.IsActive) {
                 return;

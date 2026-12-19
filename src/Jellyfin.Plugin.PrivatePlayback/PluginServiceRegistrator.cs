@@ -47,8 +47,15 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             return;
         }
 
+        InstallProtection(serviceCollection, registrations[0], serverVersion);
+    }
+
+    internal static void InstallProtection(
+        IServiceCollection serviceCollection,
+        ServiceDescriptor originalRegistration,
+        Version serverVersion)
+    {
         var activityAvailable = RegisterActivityFilters(serviceCollection);
-        var originalRegistration = registrations[0];
         serviceCollection.Remove(originalRegistration);
         serviceCollection.AddSingleton(provider =>
             new PolicyUserDataManager(

@@ -36,5 +36,6 @@
   "LimitationText": "Los clientes pueden seguir mostrando el botón de visto. El servidor aplica la política al guardar los cambios.",
   "ModeIncognito": "Incógnito",
   "IncognitoDescription": "Conserva sin cambios el historial, el progreso, el estado de visto y las pistas elegidas. Omite las nuevas reproducciones en la actividad del panel. Las sesiones en directo, los registros de diagnóstico y otros complementos pueden mostrar los títulos.",
-  "ChangedElsewhere": "Otra sesión ha cambiado la configuración. Abre de nuevo esta página antes de guardar."
+  "ChangedElsewhere": "Otra sesión ha cambiado la configuración. Abre de nuevo esta página antes de guardar.",
+  "ReviewPlugins": "Estos complementos activos pueden guardar su propio historial. Revisa sus ajustes para las cuentas privadas."
 }

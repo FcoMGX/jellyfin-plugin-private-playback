@@ -19,6 +19,10 @@
                     <h3 data-i18n="StatusTitle">Enforcement status</h3>
                     <p id="privatePlaybackStatus" role="status"></p>
                     <p id="privatePlaybackStatusReason" class="fieldDescription"></p>
+                    <aside id="privatePlaybackReports" hidden>
+                        <p data-i18n="ReviewPlugins">Review these plugins for independent playback records.</p>
+                        <ul></ul>
+                    </aside>
                 </section>
 
                 <form id="privatePlaybackConfigurationForm">
@@ -66,17 +70,17 @@
                         <span class="fieldDescription checkboxFieldDescription" data-i18n="RecordHistoryHelp">Allows play count and last-played date to change.</span>
                     </label>
                 </div>
-                <section data-name="cleanup" class="verticalSection">
-                    <h4 data-i18n="CleanupTitle">Existing playback data</h4>
+                <details data-name="cleanup" class="verticalSection">
+                    <summary data-i18n="CleanupTitle">Existing playback data</summary>
                     <p class="fieldDescription" data-i18n="CleanupWarning">Optional and destructive: clears only progress, watched state, play count and last-played date. Favourites, ratings and track choices remain.</p>
                     <button is="emby-button" type="button" class="raised emby-button" data-name="preview">
                         <span data-i18n="Preview">Preview affected items</span>
                     </button>
-                    <button is="emby-button" type="button" class="raised button-delete emby-button" data-name="clear" disabled>
+                    <button is="emby-button" type="button" class="raised button-delete emby-button" data-name="clear" hidden disabled>
                         <span data-i18n="Clear">Clear playback data</span>
                     </button>
                     <p data-name="cleanupResult" role="status"></p>
-                </section>
+                </details>
             </article>
         </template>
     </div>
