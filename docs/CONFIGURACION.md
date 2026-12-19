@@ -1,0 +1,35 @@
+# Configuración de Reproducción privada 1.1
+
+## Tareas del administrador
+
+Abre **Panel de control → Complementos → Private Playback**. Comprueba que la protección esté activa y que el servidor indique **12.4.0.0**. Si falta el soporte para la actividad del panel, el modo Incógnito puede estar deshabilitado. Guarda una copia de seguridad antes de modificar las políticas.
+
+1. Busca por nombre o ID. Escribir «alvaro» encuentra «Álvaro». Para buscar un identificador puedes pegarlo con o sin guiones o utilizar al menos ocho caracteres hexadecimales consecutivos. Una búsqueda corta como «Bea» solo se compara con nombres.
+2. Combina el **modo de reproducción** con el filtro **Cuenta**. Puedes ver administradores, cuentas deshabilitadas, cuentas eliminadas o cambios sin guardar. Al cambiar los filtros vuelves a la primera página. **Limpiar filtros** recupera toda la lista.
+3. Pulsa el nombre o coloca el foco en la fila y pulsa Intro o Espacio. Elige un modo. En **Personalizado**, una casilla marcada permite guardar ese dato. Desmárcala para protegerlo. La fila que estés editando sigue abierta aunque el nuevo modo deje de coincidir con el filtro. Los filtros se vuelven a aplicar al buscar, cambiar la selección o guardar.
+4. Puedes pasar a otra página antes de guardar. Para repasar todos los cambios, limpia los filtros y selecciona **Cuenta → Cambios sin guardar**. Al recargar o abandonar la página se pierden los borradores.
+5. Pulsa **Guardar** una vez. Se aplican también las ediciones de las filas ocultas. Si vas a desactivar el progreso, comprueba los nombres en el aviso antes de confirmar. El borrado de las posiciones anteriores es permanente. Si otro administrador ha guardado una configuración diferente, vuelve a abrir la página para revisarla.
+
+**Datos de reproducción existentes** es una operación independiente. Detén la reproducción, abre la cuenta y revisa la vista previa. La confirmación borra inmediatamente el progreso, el estado de visto, el contador y la última fecha. La operación conserva favoritos, valoraciones y pistas. El botón Guardar no revierte un borrado.
+
+## Decisiones de diseño y fuentes
+
+| Problema observado | Decisión aplicada | Referencias |
+| --- | --- | --- |
+| Cada usuario ocupaba un formulario entero incluso sin editarlo. | Una fila muestra nombre, estado y modo. El formulario se crea solo al abrirla. Se pueden comparar varias filas sin diálogos. | [Carbon, expansión de filas](https://carbondesignsystem.com/components/data-table/usage/), [MDN, details](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details) |
+| Una lista extensa dificultaba localizar una cuenta y regresar a la vista completa. | La lista empieza sin filtros. La búsqueda y las dos selecciones actúan localmente y están separadas del formulario de guardado. Un resultado vacío ofrece una acción de recuperación. | [Ministerio de Justicia británico, filtros](https://design-patterns.service.justice.gov.uk/patterns/filter-a-list/), [MDN, search](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/search) |
+| Los cambios de página podían dejar ediciones fuera del formulario visible. | El borrador se vincula al ID de Jellyfin. Se muestran hasta 20 filas por página y el foco pasa al primer resultado al avanzar o retroceder. Los contadores se anuncian con elementos `output`. | [GOV.UK, paginación](https://design-system.service.gov.uk/components/pagination/), [W3C, mensajes de estado](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) |
+| Las etiquetas de las casillas se centraban y la ayuda interrumpía el selector que dibuja la marca. | El contenedor agrupa una etiqueta y su ayuda independiente. Cada casilla se vincula con su ayuda mediante `aria-describedby`. La sangría se refleja en árabe y urdu. | [Jellyfin Web, estructura](https://github.com/jellyfin/jellyfin-web/blob/v12.4/src/apps/legacy/controllers/user/controls/index.html), [estilos de la casilla](https://github.com/jellyfin/jellyfin-web/blob/v12.4/src/elements/emby-checkbox/emby-checkbox.scss), [GOV.UK, ayudas](https://design-system.service.gov.uk/components/checkboxes/) |
+| El ancho adicional de Guardar desplazaba el texto. En el tema claro el enlace para quitar filtros tenía un contraste de 2,55 a 1. | Centrado en ambos ejes dentro del botón. Se conserva el tamaño de los controles de Jellyfin. El enlace usa el tono oscuro de la paleta del tema claro. Los filtros se apilan cuando falta anchura. | [Botones de Jellyfin](https://github.com/jellyfin/jellyfin-web/blob/v12.4/src/elements/emby-button/emby-button.scss), [MDN, alineación flexible](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/justify-content), [W3C, redistribución](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) |
+
+La revisión de formularios siguió también Modern Web Guidance. Las 20 filas y el umbral de ocho caracteres son decisiones de este complemento para limitar el trabajo de la interfaz y evitar coincidencias accidentales. La búsqueda usa la lista que entrega Jellyfin. No se envía una consulta por pulsación. La paginación reduce el trabajo de presentación, pero el servidor sigue enviando la lista inicial completa. El límite de 2.048 políticas guardadas se mantiene. Las cuentas normales nuevas sin configurar no consumen una entrada.
+
+## Comprobación reproducible
+
+Utiliza cuentas de prueba. Configura dos en páginas diferentes, oculta la primera con un filtro y comprueba el contador. Cancela el aviso de borrado y comprueba que los cambios siguen pendientes. Guarda, recarga y verifica cada cuenta. Repite con una tercera cuenta normal y confirma que conserva su punto de reanudación.
+
+En Chrome, comprueba el tema claro y el oscuro, un ancho de 320 píxeles y el teclado. La caja del texto de Guardar debe compartir el centro de su botón en ambos ejes. Los tres textos de las casillas y sus ayudas deben empezar en la misma coordenada, con la marca visible solo en las opciones activas. La verificación automatizada con axe-core se limita a esta pantalla. No sustituye una prueba con usuarios de lectores de pantalla.
+
+## Protección de datos
+
+Los nombres se insertan como texto y la búsqueda se mantiene en memoria. El servidor aplica la política de permisos elevados de Jellyfin a las operaciones administrativas. Las respuestas de estado y mantenimiento indican que no deben almacenarse en caché. La interfaz comprueba que la vista previa pertenece al usuario seleccionado antes de ofrecer el borrado. La administración del servidor, los registros y los complementos externos conservan sus propios permisos y reglas de retención. [OWASP, salida de texto en el navegador](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), [Microsoft, autorización](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies?view=aspnetcore-10.0), [Microsoft, caché de respuestas](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/response?view=aspnetcore-10.0).

@@ -39,5 +39,22 @@
   "ChangedElsewhere": "其他工作階段已變更設定。請重新開啟此頁再儲存。",
   "ReviewPlugins": "下列啟用的外掛可能保留個別的播放紀錄。請檢查私人帳號的設定。",
   "DeleteProgress": "停用進度記錄後，儲存設定及啟動伺服器時會永久刪除先前的續播位置。",
-  "CleanupPending": "部分位置無法清除，請重新儲存設定。"
+  "CleanupPending": "部分位置無法清除，請重新儲存設定。",
+  "Users": "使用者",
+  "Search": "依名稱或 ID 搜尋",
+  "AllModes": "所有模式",
+  "ShortNormal": "一般",
+  "Account": "帳號",
+  "AllUsers": "所有使用者",
+  "Changed": "變更尚未儲存",
+  "Admin": "管理員",
+  "Disabled": "已停用",
+  "Missing": "帳號已移除",
+  "Reset": "清除篩選條件",
+  "Previous": "上一頁",
+  "Next": "下一頁",
+  "Page": "第 {page} 頁，共 {pages} 頁",
+  "Results": "使用者：{count} 人，共 {total} 人",
+  "PendingCount": "有未儲存變更的使用者：{count} 人",
+  "NoMatches": "沒有符合的結果。請嘗試其他名稱或清除篩選條件。"
 }

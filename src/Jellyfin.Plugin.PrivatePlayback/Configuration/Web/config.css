@@ -1,0 +1,292 @@
+/* Keep the dashboard's controls, spacing scale and active theme. */
+#privatePlaybackConfigurationPage [hidden] {
+    display: none !important;
+}
+
+#privatePlaybackConfigurationPage .content-primary {
+    overflow-wrap: anywhere;
+    text-align: start;
+    container-type: inline-size;
+}
+
+#privatePlaybackConfigurationPage :is(.ppStatus, .ppToolbar, .ppActions, #ppPagination) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5em;
+}
+
+#ppTitle,
+#privatePlaybackConfigurationPage .ppStatus {
+    margin-block: .6em;
+}
+
+#privatePlaybackConfigurationPage .verified_user {
+    color: var(--jf-palette-primary-main, currentColor);
+    font-size: 1.3em;
+}
+
+#privatePlaybackStatusReason {
+    margin: 0;
+}
+
+#privatePlaybackConfigurationPage search {
+    display: grid;
+    gap: .9em;
+    align-items: end;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#privatePlaybackConfigurationPage search > * {
+    min-width: 0;
+    margin: 0;
+}
+
+#privatePlaybackConfigurationPage :is(.emby-select, .emby-input) {
+    padding-block: .42em;
+    min-height: 2.45em;
+}
+
+#privatePlaybackConfigurationPage .inputContainer {
+    position: relative;
+}
+
+#privatePlaybackConfigurationPage .emby-input {
+    padding-inline: 2.2em .5em;
+}
+
+#privatePlaybackConfigurationPage .search {
+    position: absolute;
+    inset-inline-start: .45em;
+    bottom: .4em;
+    font-size: 1.5em;
+    pointer-events: none;
+}
+
+#privatePlaybackConfigurationPage .ppArrow {
+    position: absolute;
+    inset-inline-end: .3em;
+    bottom: .4em;
+    font-size: 1.5em;
+    pointer-events: none;
+}
+
+#privatePlaybackConfigurationPage .ppToolbar {
+    justify-content: space-between;
+    min-height: 2.65em;
+    margin: .45em 0;
+}
+
+#privatePlaybackConfigurationPage output {
+    font-variant-numeric: tabular-nums;
+}
+
+#privatePlaybackConfigurationPage .emby-button {
+    margin: 0;
+    min-height: 2.65em;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    min-width: 0;
+    white-space: normal;
+    text-transform: none;
+}
+
+/* The default link blue has insufficient contrast on Jellyfin's light surface. */
+[data-theme="light"] #privatePlaybackConfigurationPage :is(#ppReset, .selectLabelFocused, .verified_user) {
+    color: var(--jf-palette-primary-dark, currentColor);
+}
+
+#privatePlaybackConfigurationPage .button-submit:hover:not(:focus) {
+    color: var(--jf-palette-common-white, white);
+}
+
+#privatePlaybackUsers {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+#privatePlaybackUsers > li {
+    border-block-end: 1px solid var(--jf-palette-divider, currentColor);
+}
+
+#privatePlaybackUsers > li:first-child {
+    border-block-start: 1px solid var(--jf-palette-divider, currentColor);
+}
+
+#privatePlaybackConfigurationPage summary {
+    cursor: pointer;
+    padding-block: .65em;
+    scroll-margin-block: 5em;
+}
+
+#privatePlaybackUsers [data-name="editor"] > summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "icon identity arrow" "icon mode arrow";
+    gap: .15em .8em;
+    padding: .8em .5em;
+    align-items: center;
+    list-style: none;
+}
+
+#privatePlaybackUsers [data-name="editor"] > summary::-webkit-details-marker {
+    display: none;
+}
+
+#privatePlaybackUsers [data-name="editor"] > summary:is(:hover, :focus-visible) {
+    background: var(--jf-palette-action-hover, transparent);
+}
+
+/* Jellyfin's button reset removes the outline even for keyboard focus. */
+#privatePlaybackConfigurationPage .emby-button:focus-visible {
+    outline: 2px solid var(--jf-palette-text-primary, currentColor) !important;
+    outline-offset: 2px;
+}
+
+#privatePlaybackConfigurationPage summary:focus-visible,
+#privatePlaybackConfigurationPage .emby-checkbox-label:focus-within .checkboxOutline {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+#privatePlaybackUsers .person {
+    grid-area: icon;
+}
+
+#privatePlaybackUsers .ppIdentity {
+    grid-area: identity;
+    color: var(--jf-palette-text-primary, inherit);
+}
+
+#privatePlaybackUsers small:not(:empty) {
+    display: block;
+    margin-top: .2em;
+    color: var(--jf-palette-text-secondary, inherit);
+}
+
+#privatePlaybackUsers [data-name="summaryMode"] {
+    grid-area: mode;
+}
+
+#privatePlaybackUsers .expand_more {
+    grid-area: arrow;
+}
+
+#privatePlaybackUsers details[open] > summary .expand_more {
+    transform: rotate(180deg);
+}
+
+#privatePlaybackUsers .ppEditor {
+    padding: .5em .5em 1em;
+}
+
+#privatePlaybackUsers .selectContainer {
+    margin-bottom: .65em;
+}
+
+#privatePlaybackUsers .fieldDescription {
+    margin-block: .3em;
+}
+
+#privatePlaybackUsers fieldset {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+
+#privatePlaybackUsers legend {
+    padding: 0;
+    margin-bottom: .7em;
+}
+
+#privatePlaybackUsers .checkboxContainer {
+    margin-bottom: .9em;
+    text-align: start;
+}
+
+#privatePlaybackUsers :is(.emby-checkbox-label, .checkboxFieldDescription) {
+    padding: 0;
+    padding-inline-start: 2.4rem;
+}
+
+#privatePlaybackUsers .emby-checkbox-label {
+    height: auto;
+    min-height: 2.35em;
+}
+
+#privatePlaybackUsers .checkboxOutline {
+    left: auto;
+    inset-inline-start: 0;
+}
+
+#privatePlaybackUsers .checkboxFieldDescription {
+    margin-block: .1em 0;
+}
+
+#privatePlaybackUsers .verticalSection {
+    margin: 0;
+}
+
+#ppPagination {
+    justify-content: center;
+    margin-block: 1em;
+}
+
+#privatePlaybackConfigurationPage .ppActions {
+    justify-content: flex-end;
+    padding-block: .75em;
+}
+
+#privatePlaybackConfigurationPage .ppActions button {
+    min-inline-size: min(100%, 7em);
+}
+
+#ppPendingCount:not(:empty) {
+    margin-inline-end: auto;
+}
+
+@media (min-height: 32em) {
+    #privatePlaybackConfigurationPage .ppActions.ppDirty {
+        position: sticky;
+        bottom: 0;
+        z-index: 3;
+        background: var(--jf-palette-background-default, Canvas);
+        border-block-start: 1px solid var(--jf-palette-divider, currentColor);
+    }
+
+    #privatePlaybackUsers :is(input, select, button) {
+        scroll-margin-block: 6em;
+    }
+}
+
+@container (min-width: 29em) {
+    #privatePlaybackConfigurationPage search {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #privatePlaybackConfigurationPage .inputContainer {
+        grid-column: 1 / -1;
+    }
+
+    #privatePlaybackUsers [data-name="editor"] > summary {
+        grid-template-columns: auto minmax(0, 1fr) fit-content(40%) auto;
+        grid-template-areas: "icon identity mode arrow";
+    }
+
+    #privatePlaybackUsers .ppEditor {
+        padding-inline: 2.8em;
+    }
+}
+
+@container (min-width: 45em) {
+    #privatePlaybackConfigurationPage search {
+        grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+    }
+
+    #privatePlaybackConfigurationPage .inputContainer {
+        grid-column: auto;
+    }
+}

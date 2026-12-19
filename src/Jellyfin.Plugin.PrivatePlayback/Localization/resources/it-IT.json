@@ -39,5 +39,22 @@
   "ChangedElsewhere": "Le impostazioni sono cambiate in un’altra sessione. Riapri la pagina prima di salvare.",
   "ReviewPlugins": "Questi plugin attivi possono registrare una cronologia separata. Controlla le impostazioni per gli utenti privati.",
   "DeleteProgress": "Disattivando l’avanzamento, le posizioni di ripresa precedenti vengono eliminate definitivamente al salvataggio e all’avvio del server.",
-  "CleanupPending": "Alcune posizioni non sono state eliminate. Salva di nuovo."
+  "CleanupPending": "Alcune posizioni non sono state eliminate. Salva di nuovo.",
+  "Users": "Utenti",
+  "Search": "Cerca per nome o ID",
+  "AllModes": "Tutte le modalità",
+  "ShortNormal": "Normale",
+  "Account": "Account",
+  "AllUsers": "Tutti gli utenti",
+  "Changed": "Modifiche non salvate",
+  "Admin": "Amministratore",
+  "Disabled": "Disabilitato",
+  "Missing": "Account rimosso",
+  "Reset": "Azzera filtri",
+  "Previous": "Precedente",
+  "Next": "Successiva",
+  "Page": "Pagina {page} di {pages}",
+  "Results": "Utenti: {count} di {total}",
+  "PendingCount": "Utenti con modifiche non salvate: {count}",
+  "NoMatches": "Nessun risultato. Prova un altro nome o azzera i filtri."
 }

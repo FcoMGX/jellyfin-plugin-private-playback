@@ -39,5 +39,22 @@
   "ChangedElsewhere": "Une autre session a modifié les paramètres. Rouvrez la page avant d’enregistrer.",
   "ReviewPlugins": "Ces extensions actives peuvent conserver leur propre historique. Vérifiez leurs réglages pour les comptes privés.",
   "DeleteProgress": "Si la progression est désactivée, les positions de reprise sont effacées définitivement à l’enregistrement des paramètres et au démarrage du serveur.",
-  "CleanupPending": "Certaines positions n’ont pas pu être effacées. Enregistrez à nouveau."
+  "CleanupPending": "Certaines positions n’ont pas pu être effacées. Enregistrez à nouveau.",
+  "Users": "Utilisateurs",
+  "Search": "Rechercher par nom ou ID",
+  "AllModes": "Tous les modes",
+  "ShortNormal": "Normal",
+  "Account": "Compte",
+  "AllUsers": "Tous les utilisateurs",
+  "Changed": "Non enregistré",
+  "Admin": "Administrateur",
+  "Disabled": "Désactivé",
+  "Missing": "Compte supprimé",
+  "Reset": "Effacer les filtres",
+  "Previous": "Précédent",
+  "Next": "Suivant",
+  "Page": "Page {page} sur {pages}",
+  "Results": "Utilisateurs : {count} sur {total}",
+  "PendingCount": "Comptes modifiés à enregistrer : {count}",
+  "NoMatches": "Aucun résultat. Essayez un autre nom ou effacez les filtres."
 }

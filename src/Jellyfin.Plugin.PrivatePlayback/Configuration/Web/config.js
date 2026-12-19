@@ -66,12 +66,6 @@ function modeDescription(mode, strings) {
     return strings.NormalDescription;
 }
 
-function updateMode(card, strings) {
-    const mode = Number(card.querySelector('[data-name="mode"]').value);
-    card.querySelector('[data-name="customOptions"]').classList.toggle('hide', mode !== 2);
-    card.querySelector('[data-name="modeDescription"]').textContent = modeDescription(mode, strings);
-}
-
 function userKey(id) {
     return id.replaceAll('-', '').toLowerCase();
 }
@@ -88,30 +82,234 @@ function modeValue(value) {
     return String(value);
 }
 
-function createUserCard(view, user, policy, strings, missing) {
-    const fragment = view.querySelector('#privatePlaybackUserTemplate').content.cloneNode(true);
-    const card = fragment.querySelector('.privatePlaybackUser');
-    card.dataset.userId = user.Id;
-    card.dataset.missing = String(missing);
-    card.querySelector('[data-name="userName"]').textContent = user.Name;
-    card.querySelector('[data-name="missingUser"]').classList.toggle('hide', !missing);
-    const modeSelect = card.querySelector('[data-name="mode"]');
-    const modeDescriptionElement = card.querySelector('[data-name="modeDescription"]');
-    const idSuffix = user.Id.replaceAll('-', '');
-    modeSelect.id = `privatePlaybackMode-${idSuffix}`;
-    modeDescriptionElement.id = `privatePlaybackModeDescription-${idSuffix}`;
-    modeSelect.setAttribute('aria-describedby', modeDescriptionElement.id);
-    card.querySelector('[data-name="modeLabel"]').htmlFor = modeSelect.id;
-    modeSelect.value = modeValue(policy?.Mode ?? 0);
-    card.querySelector('[data-name="rememberProgress"]').checked = policy?.RememberProgress ?? true;
-    card.querySelector('[data-name="rememberWatched"]').checked = policy?.RememberWatched ?? true;
-    card.querySelector('[data-name="recordHistory"]').checked = policy?.RecordHistory ?? true;
-    modeSelect.addEventListener('change', () => updateMode(card, strings));
-    card.querySelector('[data-name="preview"]').addEventListener('click', () => previewCleanup(card, strings));
-    card.querySelector('[data-name="clear"]').addEventListener('click', () => clearPlaybackData(card, strings));
-    localize(card, strings);
-    updateMode(card, strings);
-    return fragment;
+const pageSize = 20;
+const modeNames = ['ShortNormal', 'ModePrivate', 'ModeCustom', 'ModeIncognito'];
+const options = ['RememberProgress', 'RememberWatched', 'RecordHistory'];
+
+function searchText(value) {
+    // Fold common Latin accents without dropping vowel marks from other scripts.
+    return value.normalize('NFD').toLowerCase().replace(/(\p{Script=Latin})\p{M}+/gu, '$1').normalize('NFC');
+}
+
+function account(user, saved, missing) {
+    const policy = {
+        UserId: user.Id,
+        LastKnownName: user.Name,
+        Mode: Number(modeValue(saved?.Mode ?? 0)),
+        RememberProgress: saved?.RememberProgress ?? true,
+        RememberWatched: saved?.RememberWatched ?? true,
+        RecordHistory: saved?.RecordHistory ?? true
+    };
+    return {
+        policy, initial: { ...policy }, missing, stored: Boolean(saved),
+        name: searchText(user.Name), key: userKey(user.Id),
+        admin: Boolean(user.Policy?.IsAdministrator),
+        disabled: Boolean(user.Policy?.IsDisabled),
+        changed: false
+    };
+}
+
+function accountsFor(users, configuration, culture) {
+    const policies = new Map(configuration.UserPolicies.map(policy => [userKey(policy.UserId), policy]));
+    const accounts = users.map(user => {
+        const key = userKey(user.Id);
+        const entry = account(user, policies.get(key), false);
+        policies.delete(key);
+        return entry;
+    });
+    const collator = new Intl.Collator(culture, { numeric: true, sensitivity: 'base' });
+    accounts.sort((a, b) => collator.compare(a.policy.LastKnownName, b.policy.LastKnownName));
+    for (const saved of policies.values()) {
+        accounts.push(account({ Id: saved.UserId, Name: saved.LastKnownName || saved.UserId }, saved, true));
+    }
+    return accounts;
+}
+
+function readPolicies(accounts) {
+    return accounts.filter(entry => entry.policy.Mode !== 0 || (entry.stored && !entry.missing))
+        .map(({ policy, initial }) => policy.Mode === 2 ? { ...policy } : { ...initial, Mode: policy.Mode });
+}
+
+function summarize(row, entry, strings) {
+    const roles = [];
+    if (entry.admin) {
+        roles.push(strings.Admin);
+    }
+    if (entry.disabled) {
+        roles.push(strings.Disabled);
+    }
+    if (entry.missing) {
+        roles.push(strings.Missing);
+    }
+    if (entry.changed) {
+        roles.push(strings.Changed);
+    }
+    row.querySelector('[data-name="roles"]').textContent = roles.join(' · ');
+    row.querySelector('[data-name="summaryMode"]').textContent = strings[modeNames[entry.policy.Mode]];
+}
+
+function setMode(panel, entry, strings) {
+    const mode = entry.policy.Mode;
+    const description = panel.querySelector('[data-name="modeDescription"]');
+    description.textContent = modeDescription(mode, strings);
+    description.hidden = mode === 2;
+    panel.querySelector('[data-name="customOptions"]').classList.toggle('hide', mode !== 2);
+}
+
+function bindOptions(panel, entry, edited) {
+    for (const field of options) {
+        const name = field.charAt(0).toLowerCase() + field.slice(1);
+        const input = panel.querySelector(`[data-name="${name}"]`);
+        const help = input.closest('.checkboxContainer').querySelector('p');
+        help.id = `pp-${field}-${entry.key}`;
+        input.setAttribute('aria-describedby', help.id);
+        input.checked = entry.policy[field];
+        input.addEventListener('change', () => {
+            entry.policy[field] = input.checked;
+            edited();
+        });
+    }
+}
+
+function populateEditor(row, entry, context, edited) {
+    const { view, strings, activity } = context;
+    const panel = view.querySelector('#ppEditorTemplate').content.cloneNode(true);
+    localize(panel, strings);
+    const select = panel.querySelector('select');
+    select.id = 'ppMode-' + entry.key;
+    panel.querySelector('[data-name="modeLabel"]').htmlFor = select.id;
+    const description = panel.querySelector('[data-name="modeDescription"]');
+    description.id = 'ppHelp-' + entry.key;
+    select.setAttribute('aria-describedby', description.id);
+    select.value = String(entry.policy.Mode);
+    select.querySelector('option[value="3"]').disabled = !activity;
+    setMode(panel, entry, strings);
+    select.addEventListener('change', () => {
+        entry.policy.Mode = Number(select.value);
+        setMode(row, entry, strings);
+        edited();
+    });
+    bindOptions(panel, entry, edited);
+    panel.querySelector('[data-name="missingUser"]').classList.toggle('hide', !entry.missing);
+    panel.querySelector('[data-name="cleanup"]').hidden = entry.missing;
+    const preview = panel.querySelector('[data-name="preview"]');
+    preview.disabled = entry.missing;
+    if (!entry.missing) {
+        bindCleanup(panel, entry.policy, strings);
+    }
+    row.querySelector('details').append(panel);
+}
+
+function createUserRow(entry, context) {
+    const { view, strings } = context;
+    const row = view.querySelector('#privatePlaybackUserTemplate').content.firstElementChild.cloneNode(true);
+    row.querySelector('[data-name="userName"]').textContent = entry.policy.LastKnownName;
+    summarize(row, entry, strings);
+    function edited() {
+        entry.changed = entry.policy.Mode !== entry.initial.Mode
+            || (entry.policy.Mode === 2 && options.some(field => entry.policy[field] !== entry.initial[field]));
+        summarize(row, entry, strings);
+        context.updateCount();
+    }
+    const editor = row.querySelector('details');
+    editor.addEventListener('toggle', () => {
+        if (editor.open && !row.querySelector('select')) {
+            populateEditor(row, entry, context, edited);
+        }
+    });
+    return row;
+}
+
+function createDirectory(view) {
+    const query = view.querySelector('#ppQuery');
+    const policy = view.querySelector('#ppPolicy');
+    const accountFilter = view.querySelector('#ppAccount');
+    const reset = view.querySelector('#ppReset');
+    const list = view.querySelector('#privatePlaybackUsers');
+    const empty = view.querySelector('#ppEmpty');
+    const previous = view.querySelector('#ppPrev');
+    const next = view.querySelector('#ppNext');
+    const pending = view.querySelector('#ppPendingCount');
+    let page = 0;
+    let context;
+    let accounts = [];
+    let matches = [];
+
+    function updateCount() {
+        const count = accounts.filter(entry => entry.changed).length;
+        pending.textContent = count ? context.strings.PendingCount.replace('{count}', count) : '';
+        pending.parentElement.classList.toggle('ppDirty', count > 0);
+    }
+
+    function displayPage(index) {
+        const { strings } = context;
+        const pages = Math.ceil(matches.length / pageSize);
+        page = Math.max(0, Math.min(index, pages - 1));
+        const start = page * pageSize;
+        const visible = matches.slice(start, start + pageSize);
+        list.replaceChildren(...visible.map(entry => createUserRow(entry, context)));
+        empty.hidden = matches.length > 0;
+        empty.textContent = accounts.length ? strings.NoMatches : strings.NoUsers;
+        view.querySelector('#ppResults').textContent = strings.Results
+            .replace('{count}', matches.length).replace('{total}', accounts.length);
+        view.querySelector('#ppPagination').hidden = pages <= 1;
+        view.querySelector('#ppPage').textContent = strings.Page.replace('{page}', page + 1).replace('{pages}', pages);
+        previous.disabled = page === 0;
+        next.disabled = page + 1 >= pages;
+    }
+
+    function applyFilters(index) {
+        const text = searchText(query.value.trim());
+        // A short name such as 'Bea' should not match unrelated GUIDs.
+        const id = userKey(text);
+        const searchId = /^[a-f0-9]{8,32}$/.test(id);
+        const mode = policy.value;
+        const type = accountFilter.value;
+        reset.hidden = !query.value && !mode && !type;
+        matches = accounts.filter(entry =>
+            (entry.name.includes(text) || (searchId && entry.key.includes(id)))
+            && (!mode || String(entry.policy.Mode) === mode)
+            && (!type || entry[type]));
+        displayPage(index);
+    }
+
+    function move(step) {
+        displayPage(page + step);
+        list.querySelector('summary')?.focus();
+    }
+
+    query.addEventListener('input', () => applyFilters(0));
+    policy.addEventListener('change', () => applyFilters(0));
+    accountFilter.addEventListener('change', () => applyFilters(0));
+    previous.addEventListener('click', () => move(-1));
+    next.addEventListener('click', () => move(1));
+    reset.addEventListener('click', () => {
+        query.value = '';
+        policy.value = '';
+        accountFilter.value = '';
+        applyFilters(0);
+        query.focus();
+    });
+    return {
+        reset() {
+            query.value = '';
+            policy.value = '';
+            accountFilter.value = '';
+            page = 0;
+            accounts = [];
+            matches = [];
+        },
+        load(users, configuration, status, strings) {
+            context = { view, strings, activity: status.ActivityFilterAvailable, updateCount };
+            accounts = accountsFor(users, configuration, view.lang);
+            if (accountFilter.value === 'changed') {
+                accountFilter.value = '';
+            }
+            updateCount();
+            applyFilters(page);
+        },
+        policies: () => readPolicies(accounts)
+    };
 }
 
 async function requestJson(url, method, body) {
@@ -130,57 +328,44 @@ async function requestJson(url, method, body) {
     return ApiClient.ajax(request);
 }
 
-async function previewCleanup(card, strings) {
-    const resultElement = card.querySelector('[data-name="cleanupResult"]');
-    const clear = card.querySelector('[data-name="clear"]');
-    clear.disabled = true;
-    clear.hidden = true;
-    resultElement.textContent = strings.Loading;
-    try {
-        const result = await requestJson(
-            `PrivatePlayback/Users/${encodeURIComponent(card.dataset.userId)}/PlaybackData/Preview`,
-            'GET');
-        clear.disabled = !(result.AffectedItemCount > 0);
-        clear.hidden = clear.disabled;
-        resultElement.textContent = strings.PreviewResult.replace('{count}', result.AffectedItemCount);
-    } catch (error) {
-        resultElement.textContent = strings.CleanupError;
-    }
-}
+function bindCleanup(panel, policy, strings) {
+    const preview = panel.querySelector('[data-name="preview"]');
+    const clear = panel.querySelector('[data-name="clear"]');
+    const result = panel.querySelector('[data-name="cleanupResult"]');
+    const url = `PrivatePlayback/Users/${encodeURIComponent(policy.UserId)}/PlaybackData/`;
+    let reviewed = false;
 
-async function clearPlaybackData(card, strings) {
-    const name = card.querySelector('[data-name="userName"]').textContent;
-    if (!window.confirm(name + '\n\n' + strings.ConfirmPrompt)) {
-        return;
+    async function run(isPreview) {
+        reviewed = false;
+        preview.disabled = true;
+        clear.disabled = true;
+        clear.hidden = true;
+        result.textContent = strings.Loading;
+        try {
+            const response = isPreview
+                ? await requestJson(url + 'Preview', 'GET')
+                : await requestJson(url + 'Clear', 'POST', { Confirmation: 'CLEAR_PLAYBACK_DATA' });
+            const count = isPreview ? response.AffectedItemCount : response.ClearedItemCount;
+            if (userKey(response.UserId) !== userKey(policy.UserId) || !Number.isSafeInteger(count) || count < 0) {
+                throw new Error('Invalid cleanup result');
+            }
+            reviewed = isPreview && count > 0;
+            clear.disabled = !reviewed;
+            clear.hidden = !reviewed;
+            result.textContent = (isPreview ? strings.PreviewResult : strings.ClearResult).replace('{count}', count);
+        } catch {
+            result.textContent = strings.CleanupError;
+        } finally {
+            preview.disabled = false;
+        }
     }
 
-    const resultElement = card.querySelector('[data-name="cleanupResult"]');
-    const clear = card.querySelector('[data-name="clear"]');
-    clear.disabled = true;
-    clear.hidden = true;
-    resultElement.textContent = strings.Loading;
-    try {
-        const result = await requestJson(
-            `PrivatePlayback/Users/${encodeURIComponent(card.dataset.userId)}/PlaybackData/Clear`,
-            'POST',
-            { Confirmation: 'CLEAR_PLAYBACK_DATA' });
-        resultElement.textContent = strings.ClearResult.replace('{count}', result.ClearedItemCount);
-    } catch (error) {
-        resultElement.textContent = strings.CleanupError;
-    }
-}
-
-function readPolicies(view) {
-    return Array.from(view.querySelectorAll('.privatePlaybackUser'))
-        .filter(card => card.dataset.missing !== 'true' || Number(card.querySelector('[data-name="mode"]').value) !== 0)
-        .map(card => ({
-            UserId: card.dataset.userId,
-            LastKnownName: card.querySelector('[data-name="userName"]').textContent,
-            Mode: Number(card.querySelector('[data-name="mode"]').value),
-            RememberProgress: card.querySelector('[data-name="rememberProgress"]').checked,
-            RememberWatched: card.querySelector('[data-name="rememberWatched"]').checked,
-            RecordHistory: card.querySelector('[data-name="recordHistory"]').checked
-        }));
+    preview.addEventListener('click', () => run(true));
+    clear.addEventListener('click', async () => {
+        if (reviewed && window.confirm(policy.LastKnownName + '\n\n' + strings.ConfirmPrompt)) {
+            await run(false);
+        }
+    });
 }
 
 function blocksProgress(policy) {
@@ -194,35 +379,11 @@ function confirmProgressRemoval(previous, updated, strings) {
     return !affected.length || window.confirm([strings.DeleteProgress, ...affected.map(policy => policy.LastKnownName)].join('\n'));
 }
 
-function renderUsers(view, users, configuration, status, strings) {
-    const container = view.querySelector('#privatePlaybackUsers');
-    const policies = new Map(configuration.UserPolicies.map(policy => [userKey(policy.UserId), policy]));
-    container.replaceChildren();
-    for (const user of users) {
-        const key = userKey(user.Id);
-        container.appendChild(createUserCard(view, user, policies.get(key), strings, false));
-        policies.delete(key);
-    }
-    for (const policy of policies.values()) {
-        const user = { Id: policy.UserId, Name: policy.LastKnownName || policy.UserId };
-        container.appendChild(createUserCard(view, user, policy, strings, true));
-    }
-    if (container.childElementCount === 0) {
-        container.textContent = strings.NoUsers;
-    }
-    for (const card of container.querySelectorAll('.privatePlaybackUser')) {
-        card.querySelector('details').hidden = card.dataset.missing === 'true';
-        card.querySelector('[data-name="preview"]').disabled = card.dataset.missing === 'true';
-        card.querySelector('option[value="3"]').disabled = !status.ActivityFilterAvailable;
-    }
-}
-
-async function checkReportingPlugins(view) {
+function showReportingPlugins(view, plugins) {
     const reports = view.querySelector('#privatePlaybackReports');
     reports.hidden = true;
     const list = reports.querySelector('ul');
     list.replaceChildren();
-    const plugins = await ApiClient.getInstalledPlugins().catch(() => []);
     for (const plugin of plugins) {
         if (plugin.Status === 'Active' && /playback[ _-]?reporting|trakt|webhook|last[ .]?fm/i.test(plugin.Name)) {
             const item = document.createElement('li');
@@ -234,60 +395,92 @@ async function checkReportingPlugins(view) {
 }
 
 export default function (view) {
+    const stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = ApiClient.getUrl('web/ConfigurationPage', { name: 'PrivatePlayback.config.css' });
+    view.prepend(stylesheet);
+    const directory = createDirectory(view);
+    const section = view.querySelector('#ppDirectory');
+    const shield = view.querySelector('.verified_user');
     const form = view.querySelector('#privatePlaybackConfigurationForm');
     const save = form.querySelector('button[type="submit"]');
     const message = view.querySelector('#privatePlaybackStatus');
     const reason = view.querySelector('#privatePlaybackStatusReason');
     let strings;
     let original;
+    let generation = 0;
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (save.disabled) {
             return;
         }
+        const revision = generation;
         save.disabled = true;
+        section.inert = true;
         Dashboard.showLoadingMsg();
         try {
             const current = await ApiClient.getPluginConfiguration(pluginId);
+            if (revision !== generation) {
+                return;
+            }
             if (JSON.stringify(current) !== original) {
                 Dashboard.alert(strings.ChangedElsewhere);
                 return;
             }
-            const updated = readPolicies(view);
+            const updated = directory.policies();
             if (!confirmProgressRemoval(current.UserPolicies, updated, strings)) {
                 save.disabled = false;
                 return;
             }
             current.UserPolicies = updated;
             const result = await ApiClient.updatePluginConfiguration(pluginId, current);
-            Dashboard.processPluginConfigurationUpdateResult(result);
-            await refresh();
+            if (revision === generation) {
+                Dashboard.processPluginConfigurationUpdateResult(result);
+                await refresh();
+            }
         } catch {
-            Dashboard.alert(strings.SaveError);
-            save.disabled = false;
+            if (revision === generation) {
+                Dashboard.alert(strings.SaveError);
+                save.disabled = false;
+            }
         } finally {
+            section.inert = false;
             Dashboard.hideLoadingMsg();
         }
     });
 
     async function refresh() {
+        const revision = ++generation;
+        view.querySelector('#privatePlaybackPending').hidden = true;
+        view.querySelector('#privatePlaybackReports').hidden = true;
         save.disabled = true;
+        section.hidden = true;
+        shield.hidden = true;
         message.textContent = '';
         reason.textContent = '';
         view.querySelector('#privatePlaybackUsers').replaceChildren();
         Dashboard.showLoadingMsg();
         try {
-            strings = await loadStrings();
-            view.lang = selectCulture();
-            view.dir = ['ar-SA', 'ur-PK'].includes(view.lang) ? 'rtl' : 'ltr';
-            localize(view, strings);
-            const [configuration, users, status] = await Promise.all([
+            const culture = selectCulture();
+            const translations = await loadStrings();
+            if (revision !== generation) {
+                return;
+            }
+            strings = translations;
+            const [configuration, users, status, plugins] = await Promise.all([
                 ApiClient.getPluginConfiguration(pluginId),
                 ApiClient.getUsers(),
                 requestJson('PrivatePlayback/Status', 'GET'),
-                checkReportingPlugins(view)
+                ApiClient.getInstalledPlugins().catch(() => [])
             ]);
+            if (revision !== generation) {
+                return;
+            }
+            view.lang = culture;
+            view.dir = ['ar-SA', 'ur-PK'].includes(culture) ? 'rtl' : 'ltr';
+            localize(view, strings);
+            showReportingPlugins(view, plugins);
             view.querySelector('#privatePlaybackPending').hidden = !status.CleanupPending;
             const detail = status.IsActive && status.ActivityFilterAvailable ? '' : status.Reason;
             reason.textContent = [detail, strings.ServerVersion, status.ServerVersion].join(' ').trim();
@@ -295,15 +488,22 @@ export default function (view) {
             if (configuration.SchemaVersion !== 1 || !status.IsActive) {
                 return;
             }
-            renderUsers(view, users, configuration, status, strings);
+            directory.load(users, configuration, status, strings);
+            section.hidden = false;
+            shield.hidden = false;
             original = JSON.stringify(configuration);
             save.disabled = false;
         } catch {
-            message.textContent = strings?.LoadError || 'Unable to load Private Playback.';
+            if (revision === generation) {
+                message.textContent = strings?.LoadError || 'Unable to load Private Playback.';
+            }
         } finally {
             Dashboard.hideLoadingMsg();
         }
     }
 
-    view.addEventListener('viewshow', refresh);
+    view.addEventListener('viewshow', async () => {
+        directory.reset();
+        await refresh();
+    });
 }

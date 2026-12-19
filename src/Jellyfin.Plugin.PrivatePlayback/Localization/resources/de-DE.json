@@ -39,5 +39,22 @@
   "ChangedElsewhere": "Die Einstellungen wurden in einer anderen Sitzung geändert. Öffne diese Seite vor dem Speichern erneut.",
   "ReviewPlugins": "Diese aktiven Plugins können eigene Wiedergabeverläufe speichern. Prüfe ihre Einstellungen für private Konten.",
   "DeleteProgress": "Bei deaktiviertem Fortschritt werden gespeicherte Wiedergabepositionen beim Speichern und beim Serverstart endgültig gelöscht.",
-  "CleanupPending": "Einige Positionen konnten nicht gelöscht werden. Speichere erneut."
+  "CleanupPending": "Einige Positionen konnten nicht gelöscht werden. Speichere erneut.",
+  "Users": "Benutzer",
+  "Search": "Nach Name oder ID suchen",
+  "AllModes": "Alle Modi",
+  "ShortNormal": "Normal",
+  "Account": "Konto",
+  "AllUsers": "Alle Benutzer",
+  "Changed": "Ungespeicherte Änderungen",
+  "Admin": "Administrator",
+  "Disabled": "Deaktiviert",
+  "Missing": "Gelöschtes Konto",
+  "Reset": "Filter zurücksetzen",
+  "Previous": "Zurück",
+  "Next": "Weiter",
+  "Page": "Seite {page} von {pages}",
+  "Results": "Benutzer: {count} von {total}",
+  "PendingCount": "Benutzer mit ungespeicherten Änderungen: {count}",
+  "NoMatches": "Keine Treffer. Anderen Namen eingeben oder Filter zurücksetzen."
 }

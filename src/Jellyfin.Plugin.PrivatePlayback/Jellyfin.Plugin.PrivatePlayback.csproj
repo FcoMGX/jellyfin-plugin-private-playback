@@ -25,6 +25,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Configuration/Web/config.html" />
     <EmbeddedResource Include="Configuration/Web/controls.js" />
+    <EmbeddedResource Include="Configuration/Web/config.css" />
     <EmbeddedResource Include="Configuration/Web/config.js" />
     <EmbeddedResource Include="Localization/resources/*.json" />
   </ItemGroup>

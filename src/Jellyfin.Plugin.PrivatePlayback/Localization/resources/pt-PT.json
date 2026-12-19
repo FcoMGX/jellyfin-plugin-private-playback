@@ -39,5 +39,22 @@
   "ChangedElsewhere": "As definições mudaram noutra sessão. Volte a abrir a página antes de guardar.",
   "ReviewPlugins": "Estes plugins ativos podem guardar um histórico próprio. Reveja as definições para contas privadas.",
   "DeleteProgress": "Ao desativar o progresso, as posições de retoma anteriores são eliminadas permanentemente ao guardar e ao iniciar o servidor.",
-  "CleanupPending": "Não foi possível eliminar algumas posições. Volte a guardar."
+  "CleanupPending": "Não foi possível eliminar algumas posições. Volte a guardar.",
+  "Users": "Utilizadores",
+  "Search": "Pesquisar por nome ou ID",
+  "AllModes": "Todos os modos",
+  "ShortNormal": "Normal",
+  "Account": "Conta",
+  "AllUsers": "Todos os utilizadores",
+  "Changed": "Alterações por guardar",
+  "Admin": "Administrador",
+  "Disabled": "Desativada",
+  "Missing": "Conta removida",
+  "Reset": "Limpar filtros",
+  "Previous": "Anterior",
+  "Next": "Seguinte",
+  "Page": "Página {page} de {pages}",
+  "Results": "Utilizadores: {count} de {total}",
+  "PendingCount": "Utilizadores com alterações por guardar: {count}",
+  "NoMatches": "Sem resultados. Tente outro nome ou limpe os filtros."
 }

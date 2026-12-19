@@ -11,6 +11,7 @@ namespace Jellyfin.Plugin.PrivatePlayback.Api;
 /// </summary>
 [ApiController]
 [Authorize(Policy = MediaBrowser.Common.Api.Policies.RequiresElevation)]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("PrivatePlayback")]
 [Produces(MediaTypeNames.Application.Json)]
 public sealed class PrivatePlaybackController : ControllerBase

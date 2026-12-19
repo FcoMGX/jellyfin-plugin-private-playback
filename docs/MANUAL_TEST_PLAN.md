@@ -11,4 +11,7 @@ Use disposable accounts and media on a separate Jellyfin 12.4 server. Saving a p
 7. Test a second administrator editing stale settings. Confirm explicit cleanup only on the intended account. Verify that a second preview reports zero affected items.
 8. Test the dashboard in the fourteen supported languages. Include keyboard navigation, long names, narrow screens and Arabic and Urdu direction. Check a separately hosted or native client for server-side enforcement even if a watched button appears.
 
+9. Search for a user with a Latin accent, then by ID. Combine filters, reset, navigate with the keyboard and check the empty state. Edit accounts on two pages. Hide one result, cancel deletion, then verify both names before accepting. Reload and verify persisted settings. Check the original state of a third account.
+10. Compare the Save button centre with its label in both axes before and after an edit. Check that the three Custom labels align with their hints, checked marks appear correctly and the controls fit a 320 CSS pixel viewport. Repeat in light and dark themes.
+
 Use [test results](TEST_RESULTS.md) for completed checks. This plan also includes exploratory checks outside the release matrix.

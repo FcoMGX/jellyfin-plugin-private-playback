@@ -39,5 +39,22 @@
   "ChangedElsewhere": "Settings changed in another session. Reopen this page before saving.",
   "ReviewPlugins": "These active plugins can keep their own playback records. Review their settings for private users.",
   "DeleteProgress": "Disabling progress permanently deletes existing resume positions when settings are saved and on server startup.",
-  "CleanupPending": "Some positions could not be cleared. Save again to retry."
+  "CleanupPending": "Some positions could not be cleared. Save again to retry.",
+  "Users": "Users",
+  "Search": "Search by name or ID",
+  "AllModes": "All modes",
+  "ShortNormal": "Normal",
+  "Account": "Account",
+  "AllUsers": "All users",
+  "Changed": "Unsaved changes",
+  "Admin": "Administrator",
+  "Disabled": "Disabled",
+  "Missing": "Missing account",
+  "Reset": "Clear filters",
+  "Previous": "Previous",
+  "Next": "Next",
+  "Page": "Page {page} of {pages}",
+  "Results": "Users: {count} of {total}",
+  "PendingCount": "Users with unsaved changes: {count}",
+  "NoMatches": "No matches. Try another name or clear the filters."
 }

@@ -39,5 +39,22 @@
   "ChangedElsewhere": "다른 세션에서 설정이 변경되었습니다. 저장하기 전에 페이지를 다시 여세요.",
   "ReviewPlugins": "이 활성 플러그인들은 별도 기록을 저장할 수 있습니다. 비공개 사용자 설정을 확인하세요.",
   "DeleteProgress": "진행률 저장을 끄면 설정을 저장할 때와 서버를 시작할 때 기존 재생 위치가 영구 삭제됩니다.",
-  "CleanupPending": "일부 위치를 삭제하지 못했습니다. 다시 저장하세요."
+  "CleanupPending": "일부 위치를 삭제하지 못했습니다. 다시 저장하세요.",
+  "Users": "사용자",
+  "Search": "이름 또는 ID로 검색",
+  "AllModes": "모든 모드",
+  "ShortNormal": "일반",
+  "Account": "계정",
+  "AllUsers": "모든 사용자",
+  "Changed": "저장하지 않은 변경 사항",
+  "Admin": "관리자",
+  "Disabled": "비활성화됨",
+  "Missing": "삭제된 계정",
+  "Reset": "필터 지우기",
+  "Previous": "이전",
+  "Next": "다음",
+  "Page": "{page} / {pages} 페이지",
+  "Results": "사용자: 전체 {total}명 중 {count}명",
+  "PendingCount": "저장하지 않은 변경 사항이 있는 사용자: {count}명",
+  "NoMatches": "검색 결과가 없습니다. 다른 이름을 입력하거나 필터를 지우세요."
 }

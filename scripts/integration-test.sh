@@ -64,7 +64,7 @@ auth() {
     local device_id=$3
     curl -fsS --noproxy '*' --connect-timeout 3 --max-time 30 \
         -H 'Content-Type: application/json' \
-        -H "Authorization: MediaBrowser Client=\"PrivatePlaybackTests\", Device=\"Integration\", DeviceId=\"$device_id\", Version=\"1.0.0\"" \
+        -H "Authorization: MediaBrowser Client=\"PrivatePlaybackTests\", Device=\"Integration\", DeviceId=\"$device_id\", Version=\"1.1.0\"" \
         --data "{\"Username\":\"$username\",\"Pw\":\"$password\"}" \
         "$base_url/Users/AuthenticateByName"
 }
@@ -153,7 +153,7 @@ plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net10.
 version_output=$("$jellyfin_bin_dir/jellyfin" --version 2>&1 || true)
 [[ "$version_output" == *"12.4.0.0"* ]] || fail "Jellyfin must be exactly 12.4.0.0"
 
-plugin_dir="$test_root/data/plugins/Private Playback_1.0.0.0"
+plugin_dir="$test_root/data/plugins/Private Playback_1.1.0.0"
 media_dir="$test_root/media"
 episode_dir="$test_root/television/Integration Show/Season 01"
 mkdir -p "$plugin_dir" "$media_dir" "$episode_dir" "$test_root/config" "$test_root/cache" "$test_root/log"
@@ -255,13 +255,16 @@ jq -e '(.IsActive // .isActive) == true and (.ActivityFilterAvailable // .activi
 [[ "$(api GET "/UserItems/$item_id/UserData" "$normal_token")" == "$normal_before" ]] || fail "policy activation changed a normal user's existing state"
 non_admin_status=$(curl -sS --noproxy '*' --connect-timeout 3 --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: MediaBrowser Token=\"$private_token_a\"" "$base_url/PrivatePlayback/Status")
 [[ "$non_admin_status" == "403" ]] || fail "administrative endpoint accepted a normal user"
-api GET "/Plugins/$plugin_id/1.0.0.0/Image" "$admin_token" | cmp - "$project_root/packaging/private-playback.png" || fail "plugin image unavailable"
+api GET "/Plugins/$plugin_id/1.1.0.0/Image" "$admin_token" | cmp - "$project_root/packaging/private-playback.png" || fail "plugin image unavailable"
 for locale in en-GB es-ES pt-PT it-IT fr-FR ru-RU ja-JP ko-KR zh-TW de-DE hi-IN ar-SA bn-BD ur-PK; do
-    api GET "/web/ConfigurationPage?name=PrivatePlayback.i18n.$locale.json" "$admin_token" | jq -e '.ModeIncognito and .DeleteProgress' >/dev/null || fail "missing locale $locale"
+    api GET "/web/ConfigurationPage?name=PrivatePlayback.i18n.$locale.json" "$admin_token" | jq -e '.ModeIncognito and .DeleteProgress and .Search and .PendingCount and .NoMatches' >/dev/null || fail "missing locale $locale"
 done
 pass "the packaged catalog image and all 14 translations are accessible"
 page=$(api GET '/web/ConfigurationPage?name=Private%20Playback' "$admin_token")
 grep -q 'privatePlaybackConfigurationPage' <<<"$page" || fail "configuration page was not served"
+grep -q 'ppQuery' <<<"$page" || fail "user search was not served"
+api GET '/web/ConfigurationPage?name=PrivatePlayback.config.css' "$admin_token" | cmp - "$project_root/src/Jellyfin.Plugin.PrivatePlayback/Configuration/Web/config.css" || fail "configuration styles unavailable"
+pass "the dashboard serves the user search and scoped configuration stylesheet"
 api GET /PrivatePlayback/Me/Controls "$private_token_a" | jq -e '.HideWatched and .HideResume and .HideHistory' >/dev/null || fail "private watched control"
 api GET /PrivatePlayback/Me/Controls "$normal_token" | jq -e '.HideWatched == false and .HideResume == false and .HideHistory == false' >/dev/null || fail "normal watched control"
 api GET "/UserItems/$item_id/UserData" "$private_token_a" | jq -e '.PlaybackPositionTicks == 0 and .PlayCount == 2 and .Rating == 5' >/dev/null || fail "old progress survived activation"
@@ -501,7 +504,7 @@ jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 0 and (.Played // .
 pass "restoring valid configuration clears resume positions and protects existing history"
 
 stop_server
-grep -q 'Loaded plugin: Private Playback 1.0.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
+grep -q 'Loaded plugin: Private Playback 1.1.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
 if grep -Eqi 'Private Playback.*(malfunctioned|failed to load|unhandled)' "$test_root"/server-console-*.log; then
     fail "plugin-related startup error found in logs"
 fi

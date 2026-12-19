@@ -2,6 +2,14 @@
 
 All notable changes follow Semantic Versioning. Dates use ISO 8601.
 
+## [1.1.0] - 2026-12-19
+
+- Search by name or account ID. Filter by policy, role, account availability and unsaved changes in all 14 languages.
+- List 20 accounts per page and build editors on demand. Retain drafts across pages and include hidden accounts in progress removal confirmations.
+- Align Custom labels and hints, restore checked indicators and centre the Save label. Follow the Jellyfin dashboard theme and keyboard conventions.
+- Keep ordinary unconfigured users out of the stored policy list. Discard outdated view responses and require a matching per-user preview before exposing Clear.
+- Request no-store for administrative responses. Existing GUID, XML schema and server-side playback policies are unchanged.
+
 ## [1.0.0] - 2026-12-19
 
 - Target Jellyfin Server 12.4 and .NET 10. Keep the plugin GUID and existing policies.

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 project_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-version=1.0.0
-assembly_version=1.0.0.0
+version=1.1.0
+assembly_version=1.1.0.0
 artifact_dir=${ARTIFACT_DIR:-"$project_root/artifacts"}
 source_date_epoch=${SOURCE_DATE_EPOCH:-1797638400}
 plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net10.0/Jellyfin.Plugin.PrivatePlayback.dll"

@@ -12,6 +12,18 @@ const id = 'ab112233445566778899001122334455';
 const storedId = 'AB112233-4455-6677-8899-001122334455';
 const en = readStrings('en-GB');
 
+function openEditor(row) {
+    const details = row.querySelector('details');
+    details.open = true;
+    details.dispatchEvent(new window.Event('toggle'));
+    return row;
+}
+
+function change(input, value) {
+    input.value = value;
+    input.dispatchEvent(new window.Event(input.type === 'search' ? 'input' : 'change'));
+}
+
 function setup(culture = 'en-GB') {
     const { window } = new JSDOM(html);
     globalThis.document = window.document;
@@ -45,14 +57,17 @@ function setup(culture = 'en-GB') {
             if (url.endsWith('Status')) {
                 return state.status;
             }
-            return { AffectedItemCount: 2, ClearedItemCount: 2 };
+            return { UserId: storedId, AffectedItemCount: 2, ClearedItemCount: 2 };
         }
     };
     const view = document.querySelector('[data-role=page]');
     configure(view);
-    const show = async () => {
+    const show = async (expand = true) => {
         view.dispatchEvent(new window.Event('viewshow'));
         await setImmediate();
+        if (expand) {
+            view.querySelectorAll('.privatePlaybackUser').forEach(openEditor);
+        }
     };
     const control = key => view.querySelector('[data-name="' + key + '"]');
     return { state, view, show, control, save: view.querySelector('[type=submit]') };
@@ -84,7 +99,7 @@ for (const culture of ['en-GB', 'es-ES', 'pt-PT', 'fr-FR', 'it-IT', 'zh-TW', 'ja
         await show();
         assert.equal(view.lang, culture);
         assert.equal(view.dir, ['ar-SA', 'ur-PK'].includes(culture) ? 'rtl' : 'ltr');
-        assert.equal(view.querySelectorAll('article').length, 1);
+        assert.equal(view.querySelectorAll('.privatePlaybackUser').length, 1);
         assert.equal(control('mode').value, '3');
         assert.equal(control('modeLabel').control, control('mode'));
         assert.equal(control('modeDescription').textContent, readStrings(culture).IncognitoDescription);
@@ -99,13 +114,13 @@ test('custom fields, stale user removal and preview before explicit cleanup', as
     const { state, show, save, control, view } = setup();
     state.config.UserPolicies.push({ UserId: 'stale', Mode: 1 });
     await show();
-    const [active, stale] = view.querySelectorAll('article');
+    const [active, stale] = view.querySelectorAll('.privatePlaybackUser');
     assert.ok(stale.querySelector('[data-name=preview]').disabled);
-    stale.querySelector('select').value = '0';
+    change(stale.querySelector('select'), '0');
     control('mode').value = '2';
     control('mode').dispatchEvent(new window.Event('change'));
     assert.equal(control('customOptions').classList.contains('hide'), false);
-    control('recordHistory').checked = false;
+    control('recordHistory').click();
     assert.ok(control('clear').disabled);
     control('preview').click();
     await setImmediate();
@@ -113,7 +128,7 @@ test('custom fields, stale user removal and preview before explicit cleanup', as
     window.confirm = () => false;
     control('clear').click();
     assert.ok(state.requests.at(-1).url.endsWith('Preview'));
-    window.confirm = text => text.includes(active.querySelector('h3').textContent);
+    window.confirm = text => text.includes(active.querySelector('bdi').textContent);
     control('clear').click();
     await setImmediate();
     assert.equal(state.requests.at(-1).url, 'PrivatePlayback/Users/' + id + '/PlaybackData/Clear');
@@ -200,7 +215,7 @@ test('handles empty installations and exposes limited activity support', async (
     assert.ok(control('mode').querySelector('[value="3"]').disabled);
     state.users = [];
     await show();
-    assert.equal(view.querySelector('#privatePlaybackUsers').textContent, en.NoUsers);
+    assert.equal(view.querySelector('#ppEmpty').textContent, en.NoUsers);
 });
 
 test('warns before wiping newly protected accounts and displays incomplete cleanup', async () => {
@@ -209,7 +224,7 @@ test('warns before wiping newly protected accounts and displays incomplete clean
     state.status.CleanupPending = true;
     await show();
     assert.equal(view.querySelector('#privatePlaybackPending').hidden, false);
-    control('mode').value = '3';
+    change(control('mode'), '3');
     window.confirm = () => false;
     save.click();
     await setImmediate();
@@ -219,4 +234,201 @@ test('warns before wiping newly protected accounts and displays incomplete clean
     save.click();
     await setImmediate();
     assert.equal(state.saves.length, 1);
+});
+
+test('combines name, ID, draft mode, role and availability without submitting the form', async () => {
+    const { state, view, show, control } = setup('es-ES');
+    state.users = [
+        { Id: id, Name: 'Álvaro Pérez', Policy: { IsAdministrator: true } },
+        { Id: 'disabled', Name: 'Álvaro 2', Policy: { IsDisabled: true } },
+        { Id: 'hindi', Name: 'माला' }
+    ];
+    state.config.UserPolicies.push({ UserId: 'stale', LastKnownName: 'Former user', Mode: 1 });
+    await show(false);
+    const query = view.querySelector('#ppQuery');
+    const role = view.querySelector('#ppAccount');
+    const mode = view.querySelector('#ppPolicy');
+    const reset = view.querySelector('#ppReset');
+    const names = () => [...view.querySelectorAll('bdi')].map(bdi => bdi.textContent);
+    assert.equal(query.form, null);
+    assert.equal(reset.hidden, true);
+    assert.equal(control('mode'), null);
+    change(query, '  AlVaRo ');
+    assert.deepEqual(names(), ['Álvaro 2', 'Álvaro Pérez']);
+    change(role, 'admin');
+    assert.deepEqual(names(), ['Álvaro Pérez']);
+    change(mode, '0');
+    assert.equal(view.querySelector('#ppEmpty').hidden, false);
+    assert.equal(view.querySelector('#ppResults').textContent, 'Usuarios: 0 de 4');
+    change(role, 'disabled');
+    assert.deepEqual(names(), ['Álvaro 2']);
+    reset.click();
+    assert.equal(document.activeElement, query);
+    assert.equal(names().length, 4);
+    change(query, storedId);
+    assert.deepEqual(names(), ['Álvaro Pérez']);
+    change(query, 'मला');
+    assert.equal(names().length, 0);
+    change(query, 'माला');
+    assert.deepEqual(names(), ['माला']);
+    change(query, '');
+    change(role, 'missing');
+    assert.deepEqual(names(), ['Former user']);
+    assert.equal(state.saves.length, 0);
+});
+
+test('bounds rendering, retains edits across pages and confirms hidden users before saving', async () => {
+    const { state, view, control, show, save } = setup();
+    state.users = Array.from({ length: 2500 }, (_, i) => ({ Id: 'id' + i, Name: 'Test ' + i }));
+    state.config.UserPolicies = [{ UserId: 'id2000', Mode: 'FullPrivate' }, { UserId: 'id103', Mode: 0 }];
+    await show(false);
+    const next = view.querySelector('#ppNext');
+    const prev = view.querySelector('#ppPrev');
+    const first = () => openEditor(view.querySelector('.privatePlaybackUser'));
+    const query = view.querySelector('#ppQuery');
+    assert.equal(view.querySelectorAll('li.privatePlaybackUser').length, 20);
+    assert.equal(view.querySelectorAll('.ppEditor').length, 0);
+    assert.equal(view.querySelector('#ppPage').textContent, 'Page 1 of 125');
+    assert.ok(prev.disabled);
+    change(first().querySelector('select'), '2');
+    control('rememberProgress').click();
+    next.click();
+    assert.equal(document.activeElement, view.querySelector('#privatePlaybackUsers summary'));
+    assert.equal(control('userName').textContent, 'Test 20');
+    change(first().querySelector('select'), '3');
+    prev.click();
+    first();
+    assert.equal(control('mode').value, '2');
+    assert.equal(control('rememberProgress').checked, false);
+    change(view.querySelector('#ppAccount'), 'changed');
+    assert.equal(view.querySelectorAll('bdi').length, 2);
+    assert.ok(view.querySelector('#ppPagination').hidden);
+    assert.match(view.querySelector('#ppPendingCount').textContent, /2/);
+    change(query, 'not found');
+    const warnings = [];
+    window.confirm = text => { warnings.push(text); return warnings.length === 2; };
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves.length, 0);
+    assert.equal(warnings[0], [en.DeleteProgress, 'Test 0', 'Test 20'].join('\n'));
+    save.click();
+    await setImmediate();
+    assert.deepEqual(state.saves[0].UserPolicies.map(p => [p.UserId, p.Mode]),
+        [['id0', 2], ['id20', 3], ['id103', 0], ['id2000', 1]]);
+    assert.equal(state.saves[0].UserPolicies[0].RememberProgress, false);
+    assert.equal(view.querySelector('#ppPendingCount').textContent, '');
+    assert.equal(query.value, 'not found');
+});
+
+test('links every checkbox to a separate hint, keeps one editor per row and tracks reversions', async () => {
+    const { state, view, control, show } = setup();
+    state.users.push({ Id: 'second', Name: 'User' });
+    await show();
+    openEditor(view.querySelector('.privatePlaybackUser'));
+    assert.equal(view.querySelectorAll('.ppEditor').length, 2);
+    const hints = new Set();
+    for (const input of view.querySelectorAll('input[type=checkbox]')) {
+        const label = input.labels[0];
+        assert.equal(label.children.length, 2);
+        assert.equal(label.lastElementChild.tagName, 'SPAN');
+        assert.equal(label.nextElementSibling.id, input.getAttribute('aria-describedby'));
+        hints.add(label.nextElementSibling.id);
+    }
+    assert.equal(hints.size, 6);
+    change(control('mode'), '2');
+    control('rememberWatched').click();
+    assert.ok(view.querySelector('.ppDirty'));
+    control('rememberWatched').click();
+    change(control('mode'), '3');
+    assert.equal(view.querySelector('.ppDirty'), null);
+});
+
+test('retains the selected page and recomputes filters after save', async () => {
+    const { state, view, show, save } = setup();
+    state.users = Array.from({ length: 21 }, (_, i) => ({ Id: 'id' + i, Name: 'User ' + i }));
+    state.config.UserPolicies = [];
+    await show(false);
+    change(view.querySelector('#ppPolicy'), '0');
+    const next = view.querySelector('#ppNext');
+    next.click();
+    assert.ok(next.disabled);
+    const last = openEditor(view.querySelector('.privatePlaybackUser'));
+    change(last.querySelector('select'), '2');
+    assert.ok(last.isConnected);
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves[0].UserPolicies.length, 1);
+    assert.equal(view.querySelector('#ppResults').textContent, 'Users: 20 of 21');
+    assert.ok(view.querySelector('#ppPagination').hidden);
+});
+
+test('short names do not match hexadecimal fragments and a new view clears the previous search', async () => {
+    const { state, view, show, control } = setup();
+    state.users.push({ Id: 'bea11111123456789000111122223333', Name: 'Alex' }, { Id: 'other', Name: 'Bea' });
+    await show(false);
+    const query = view.querySelector('#ppQuery');
+    change(query, 'Bea');
+    assert.equal(control('userName').textContent, 'Bea');
+    assert.equal(view.querySelectorAll('bdi').length, 1);
+    change(query, 'bea11111');
+    assert.equal(control('userName').textContent, 'Alex');
+    await show(false);
+    assert.equal(query.value, '');
+    assert.equal(view.querySelectorAll('bdi').length, 3);
+});
+
+test('accepts only a valid preview for the selected account and waits for completion', async () => {
+    const { show, control } = setup();
+    await show();
+    const preview = control('preview');
+    const clear = control('clear');
+    for (const response of [{ UserId: 'other', AffectedItemCount: 2 }, { UserId: id, AffectedItemCount: -1 }]) {
+        ApiClient.ajax = async () => response;
+        preview.click();
+        assert.equal(preview.disabled, true);
+        await setImmediate();
+        assert.equal(control('cleanupResult').textContent, en.CleanupError);
+        assert.equal(preview.disabled, false);
+        assert.equal(clear.hidden, true);
+    }
+    ApiClient.ajax = async () => ({ UserId: id, AffectedItemCount: 0 });
+    preview.click();
+    await setImmediate();
+    assert.equal(clear.disabled, true);
+    assert.equal(control('cleanupResult').textContent, en.PreviewResult.replace('{count}', '0'));
+});
+
+test('switching back from a temporary custom edit does not modify hidden settings', async () => {
+    const { show, control, view, state, save } = setup();
+    await show();
+    change(control('mode'), '2');
+    control('recordHistory').click();
+    change(control('mode'), '3');
+    assert.equal(view.querySelector('.ppDirty'), null);
+    save.click();
+    await setImmediate();
+    assert.equal(state.saves[0].UserPolicies[0].RecordHistory, true);
+    assert.equal(state.saves[0].UserPolicies[0].Mode, 3);
+});
+
+test('late directory reads and pending saves cannot overwrite a newer view', async () => {
+    const { state, view, show, control, save } = setup();
+    let finish;
+    ApiClient.getUsers = () => new Promise(resolve => { finish = resolve; });
+    await show(false);
+    ApiClient.getUsers = async () => state.users;
+    await show(false);
+    finish([{ Id: 'older', Name: 'Old session' }]);
+    await setImmediate();
+    assert.equal(control('userName').textContent, state.users[0].Name);
+    const original = ApiClient.getPluginConfiguration;
+    ApiClient.getPluginConfiguration = () => new Promise(resolve => { finish = resolve; });
+    save.click();
+    view.querySelector('form').dispatchEvent(new window.Event('submit'));
+    ApiClient.getPluginConfiguration = original;
+    await show(false);
+    finish(structuredClone(state.config));
+    await setImmediate();
+    assert.equal(state.saves.length, 0);
+    assert.ok(!save.disabled);
 });

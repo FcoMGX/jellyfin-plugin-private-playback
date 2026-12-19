@@ -1,17 +1,24 @@
-# Private Playback 1.0.0 verification
+# Private Playback 1.1.0 verification
 
 Tested with .NET SDK 10.0.405, Jellyfin Server 12.4.0.0, the matching official web client, isolated temporary accounts and synthetic media. No production library was used.
 
 | Check | Result |
 | --- | --- |
 | Locked restore, Debug and Release builds | Passed, zero build warnings or errors |
-| .NET tests | 95 passed, including policy, concurrency, collection, cleanup, service registration and response handling |
-| JavaScript tests | 22 passed, including all 14 locales, direction, account switches, stale answers, deletion confirmation and configuration failure |
-| Dependency checks | NuGet including transitives and npm reported zero known vulnerabilities |
-| SonarQube | Passed with 95.2% overall coverage and 93.1% on new code. See [analysis](SONARQUBE.md). |
+| .NET tests | 97 passed, including policy, concurrency, collection, cleanup, service registration and response handling |
+| JavaScript tests | 30 passed, including 14 locales, direction, directory filters, 2,500 synthetic users, hidden edits, account switches, delayed responses, deletion confirmation and configuration failure |
+| Dependency checks | NuGet including transitives and npm reported zero known vulnerabilities. All 29 npm packages had verified registry signatures |
+| SonarQube | Passed with 95.9% overall coverage and 99.0% on new code. See [analysis](SONARQUBE.md). |
 | Server integration | Passed with five server starts, two devices for a protected account, an ordinary account and an administrator |
 | Browser | Chrome with official server-hosted Jellyfin Web, movie details, account switch, configuration save and reload |
-| Upgrade rehearsal | The catalog offered 1.0.0.0, the installed assembly and artwork matched, schema-1 Private history was retained and Incognito persisted after a dashboard save |
+| Upgrade rehearsal | Upgrade from 1.0.0.0 targets the same ABI and retains the schema-1 configuration. See the [catalog verification procedure](PACKAGING.md) |
+
+## Configuration checks
+
+- Chrome loaded the bundled administrator page. The directory exercise supplied 2,500 synthetic entries in the user list response. It searched for an accented name, operated a disclosure and checkbox with the keyboard, changed pages, filtered pending edits and checked a 160-character name. Only 20 rows are mounted at a time.
+- The 14 locale layouts were checked at 1,370 and 320 CSS pixels, with alternating light and dark themes. Checks include the Save label centre, the alignment of all three labels and hints, checked and unchecked icons, and horizontal overflow. The release evidence contains the scoped axe-core results.
+- A separate run used the actual server user list. It previewed and cancelled a cleanup, saved a custom policy while that account was filtered out, reloaded and verified that the other account retained Incognito.
+- The administrative controller requires Jellyfin elevation. Both controllers disallow storage of user-specific responses in caches. Automated tests cover conflicting administrator edits, invalid or mismatched preview responses and destructive confirmation.
 
 ## Persistence checks
 

@@ -8,43 +8,108 @@
     <div id="privatePlaybackConfigurationPage"
          data-role="page"
          class="page type-interior pluginConfigurationPage"
-         data-require="emby-button,emby-checkbox,emby-select"
+         data-require="emby-button,emby-checkbox,emby-select,emby-input"
          data-controller="__plugin/Private Playback.js">
         <div data-role="content">
-            <div class="content-primary">
-                <h2 data-i18n="Title">Private Playback</h2>
-                <p data-i18n="Intro">Choose which playback state Jellyfin may persist for each user. Identity is matched by the immutable user ID.</p>
-
-                <section class="verticalSection">
-                    <h3 data-i18n="StatusTitle">Enforcement status</h3>
-                    <p id="privatePlaybackStatus" role="status"></p>
-                    <p id="privatePlaybackStatusReason" class="fieldDescription"></p>
-                    <p id="privatePlaybackPending" hidden role="alert" data-i18n="CleanupPending">Some positions could not be cleared. Save again to retry.</p>
+            <section class="content-primary readOnlyContent" aria-labelledby="ppTitle">
+                <header>
+                    <h2 id="ppTitle" data-i18n="Title">Private Playback</h2>
+                    <p class="ppStatus">
+                        <span class="material-icons verified_user" aria-hidden="true" hidden></span>
+                        <span id="privatePlaybackStatus" role="status"></span>
+                        <span id="privatePlaybackStatusReason" class="fieldDescription"></span>
+                    </p>
+                    <p id="privatePlaybackPending" hidden role="alert" data-i18n="CleanupPending"></p>
                     <aside id="privatePlaybackReports" hidden>
-                        <p data-i18n="ReviewPlugins">Review these plugins for independent playback records.</p>
+                        <p data-i18n="ReviewPlugins"></p>
                         <ul></ul>
                     </aside>
-                </section>
+                </header>
 
-                <form id="privatePlaybackConfigurationForm">
-                    <div id="privatePlaybackUsers"></div>
-                    <p data-i18n="DeleteProgress">Disabling progress permanently deletes existing resume positions when settings are saved and on server startup.</p>
-                    <button is="emby-button" type="submit" disabled class="raised button-submit block emby-button">
-                        <span data-i18n="Save">Save</span>
-                    </button>
-                </form>
-
-                <section class="verticalSection">
-                    <h3 data-i18n="LimitationTitle">Client limitation</h3>
-                    <p data-i18n="LimitationText">Some clients may still display watched controls. The server enforces the policy.</p>
+                <section id="ppDirectory" aria-labelledby="ppHeading" hidden>
+                    <h3 id="ppHeading" data-i18n="Users">Users</h3>
+                    <search aria-labelledby="ppHeading">
+                        <div class="inputContainer">
+                            <label class="inputLabel" for="ppQuery" data-i18n="Search">Name or ID</label>
+                            <input id="ppQuery" type="search" class="emby-input" autocomplete="off" spellcheck="false">
+                            <span class="material-icons search" aria-hidden="true"></span>
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="ppPolicy" data-i18n="ModeLabel">Playback policy</label>
+                            <select id="ppPolicy" is="emby-select" class="emby-select emby-select-withcolor">
+                                <option value="" data-i18n="AllModes">All modes</option>
+                                <option value="0" data-i18n="ShortNormal">Normal</option>
+                                <option value="1" data-i18n="ModePrivate">Private history</option>
+                                <option value="3" data-i18n="ModeIncognito">Incognito</option>
+                                <option value="2" data-i18n="ModeCustom">Custom</option>
+                            </select>
+                            <span class="material-icons keyboard_arrow_down ppArrow" aria-hidden="true"></span>
+                        </div>
+                        <div class="selectContainer">
+                            <label class="selectLabel" for="ppAccount" data-i18n="Account">Account</label>
+                            <select id="ppAccount" is="emby-select" class="emby-select emby-select-withcolor">
+                                <option value="" data-i18n="AllUsers">All users</option>
+                                <option value="changed" data-i18n="Changed">Unsaved changes</option>
+                                <option value="admin" data-i18n="Admin">Administrator</option>
+                                <option value="disabled" data-i18n="Disabled">Disabled</option>
+                                <option value="missing" data-i18n="Missing">Missing account</option>
+                            </select>
+                            <span class="material-icons keyboard_arrow_down ppArrow" aria-hidden="true"></span>
+                        </div>
+                    </search>
+                    <div class="ppToolbar">
+                        <output id="ppResults" for="ppQuery ppPolicy ppAccount"></output>
+                        <button is="emby-button" type="button" class="emby-button button-link" id="ppReset">
+                            <span data-i18n="Reset">Clear filters</span>
+                        </button>
+                    </div>
+                    <form id="privatePlaybackConfigurationForm">
+                        <ul id="privatePlaybackUsers" aria-labelledby="ppHeading"></ul>
+                        <p id="ppEmpty" hidden></p>
+                        <nav id="ppPagination" aria-labelledby="ppHeading" hidden>
+                            <button is="emby-button" type="button" class="raised emby-button" id="ppPrev">
+                                <span data-i18n="Previous">Previous</span>
+                            </button>
+                            <output id="ppPage"></output>
+                            <button is="emby-button" type="button" class="raised emby-button" id="ppNext">
+                                <span data-i18n="Next">Next</span>
+                            </button>
+                        </nav>
+                        <p class="fieldDescription" data-i18n="DeleteProgress"></p>
+                        <footer class="ppActions">
+                            <output id="ppPendingCount"></output>
+                            <button is="emby-button" type="submit" disabled class="raised button-submit emby-button">
+                                <span data-i18n="Save">Save</span>
+                            </button>
+                        </footer>
+                    </form>
                 </section>
-            </div>
+                <details class="verticalSection">
+                    <summary data-i18n="LimitationTitle">Client limitation</summary>
+                    <p data-i18n="LimitationText"></p>
+                </details>
+            </section>
         </div>
 
         <template id="privatePlaybackUserTemplate">
-            <article class="verticalSection privatePlaybackUser" data-user-id="">
-                <h3 data-name="userName" dir="auto">User</h3>
-                <p data-name="missingUser" class="fieldDescription hide" data-i18n="UserMissing">This saved user ID no longer exists. Select Normal and save to remove this stale entry.</p>
+            <li class="privatePlaybackUser">
+                <details data-name="editor">
+                    <summary>
+                        <span class="material-icons person" aria-hidden="true"></span>
+                        <span class="ppIdentity">
+                            <bdi data-name="userName"></bdi>
+                            <small data-name="roles"></small>
+                        </span>
+                        <span data-name="summaryMode"></span>
+                        <span class="material-icons expand_more" aria-hidden="true"></span>
+                    </summary>
+                </details>
+            </li>
+        </template>
+
+        <template id="ppEditorTemplate">
+            <div class="ppEditor">
+                <p data-name="missingUser" class="fieldDescription hide" data-i18n="UserMissing"></p>
                 <div class="selectContainer">
                     <label class="selectLabel" for="privatePlaybackMode" data-name="modeLabel" data-i18n="ModeLabel">Playback policy</label>
                     <select id="privatePlaybackMode" is="emby-select" data-name="mode" class="emby-select-withcolor emby-select">
@@ -53,25 +118,33 @@
                         <option value="3" data-i18n="ModeIncognito">Incognito</option>
                         <option value="2" data-i18n="ModeCustom">Custom</option>
                     </select>
-                    <div data-name="modeDescription" class="fieldDescription"></div>
+                    <span class="material-icons keyboard_arrow_down ppArrow" aria-hidden="true"></span>
                 </div>
-                <div data-name="customOptions" class="hide">
-                    <label class="checkboxContainer checkboxContainer-withDescription">
-                        <input is="emby-checkbox" type="checkbox" data-name="rememberProgress">
-                        <span data-i18n="RememberProgress">Remember playback progress</span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberProgressHelp">Allows resume position and Continue Watching to change.</span>
-                    </label>
-                    <label class="checkboxContainer checkboxContainer-withDescription">
-                        <input is="emby-checkbox" type="checkbox" data-name="rememberWatched">
-                        <span data-i18n="RememberWatched">Remember watched state</span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberWatchedHelp">Allows played/unplayed state and derived watched indicators to change.</span>
-                    </label>
-                    <label class="checkboxContainer checkboxContainer-withDescription">
-                        <input is="emby-checkbox" type="checkbox" data-name="recordHistory">
-                        <span data-i18n="RecordHistory">Record playback history</span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RecordHistoryHelp">Allows play count and last-played date to change.</span>
-                    </label>
-                </div>
+                <p data-name="modeDescription" class="fieldDescription"></p>
+                <fieldset data-name="customOptions" class="hide">
+                    <legend data-i18n="CustomDescription" class="fieldDescription"></legend>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" data-name="rememberProgress">
+                            <span data-i18n="RememberProgress">Remember playback progress</span>
+                        </label>
+                        <p class="fieldDescription checkboxFieldDescription" data-i18n="RememberProgressHelp">Allows resume position and Continue Watching to change.</p>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" data-name="rememberWatched">
+                            <span data-i18n="RememberWatched">Remember watched state</span>
+                        </label>
+                        <p class="fieldDescription checkboxFieldDescription" data-i18n="RememberWatchedHelp">Allows played/unplayed state and derived watched indicators to change.</p>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" data-name="recordHistory">
+                            <span data-i18n="RecordHistory">Record playback history</span>
+                        </label>
+                        <p class="fieldDescription checkboxFieldDescription" data-i18n="RecordHistoryHelp">Allows play count and last-played date to change.</p>
+                    </div>
+                </fieldset>
                 <details data-name="cleanup" class="verticalSection">
                     <summary data-i18n="CleanupTitle">Existing playback data</summary>
                     <p class="fieldDescription" data-i18n="CleanupWarning">Optional and destructive: clears only progress, watched state, play count and last-played date. Favourites, ratings and track choices remain.</p>
@@ -83,9 +156,8 @@
                     </button>
                     <p data-name="cleanupResult" role="status"></p>
                 </details>
-            </article>
+            </div>
         </template>
     </div>
 </body>
 </html>
-

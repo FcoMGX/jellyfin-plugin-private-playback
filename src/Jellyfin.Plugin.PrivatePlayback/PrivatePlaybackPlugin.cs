@@ -102,6 +102,12 @@ public sealed class PrivatePlaybackPlugin : BasePlugin<PluginConfiguration>, IHa
 
         yield return new PluginPageInfo
         {
+            Name = "PrivatePlayback.config.css",
+            EmbeddedResourcePath = resourcePrefix + ".Configuration.Web.config.css"
+        };
+
+        yield return new PluginPageInfo
+        {
             Name = "PrivatePlayback.controls.js",
             EmbeddedResourcePath = resourcePrefix + ".Configuration.Web.controls.js"
         };

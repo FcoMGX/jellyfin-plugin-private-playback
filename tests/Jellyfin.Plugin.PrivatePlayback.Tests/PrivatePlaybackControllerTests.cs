@@ -18,6 +18,21 @@ public sealed class PrivatePlaybackControllerTests
         Assert.Equal(MediaBrowser.Common.Api.Policies.RequiresElevation, attribute.Policy);
     }
 
+    [Theory]
+    [InlineData(typeof(PrivatePlaybackController), null)]
+    [InlineData(typeof(WebControlsController), nameof(WebControlsController.GetControls))]
+    public void UserSpecificResponsesAreNotCached(Type controller, string? action)
+    {
+        ArgumentNullException.ThrowIfNull(controller);
+        MemberInfo endpoint = action is null ? controller : controller.GetMethod(action)!;
+        var cache = endpoint.GetCustomAttribute<ResponseCacheAttribute>();
+
+        Assert.NotNull(cache);
+        Assert.True(cache.NoStore);
+        Assert.Equal(ResponseCacheLocation.None, cache.Location);
+        Assert.NotNull(controller.GetCustomAttribute<AuthorizeAttribute>());
+    }
+
     [Fact]
     public void StatusReturnsExactEnforcementState()
     {

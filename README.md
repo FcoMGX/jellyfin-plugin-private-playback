@@ -1,10 +1,16 @@
 # Private Playback for Jellyfin
 
-Choose what Jellyfin remembers for each account. **1.0.0** targets Jellyfin Server **12.4** (ABI `12.4.0.0`, .NET 10). Independent, unofficial plugin. [Guía en español](docs/README.es-ES.md) · [Release](https://github.com/FcoMGX/jellyfin-plugin-private-playback/releases/tag/v1.0.0)
+Choose what Jellyfin remembers for each account. **1.1.0** targets Jellyfin Server **12.4** (ABI `12.4.0.0`, .NET 10). Independent, unofficial plugin. [Guía en español](docs/README.es-ES.md) · [Release](https://github.com/FcoMGX/jellyfin-plugin-private-playback/releases/tag/v1.1.0)
 
 ![Private Playback](packaging/private-playback.png)
 
 **Upgrade warning** — On startup and on every settings save, accounts with progress disabled permanently lose their previous resume positions for current library items. This includes existing beta policies. Back up Jellyfin before upgrading.
+
+## Find and edit users
+
+Open **Dashboard → Plugins → Private Playback**. Search by name or ID, then combine the policy and account filters. Select a row to open its settings. The list shows 20 users per page. Searches and page changes keep unsaved edits. Clear filters and select **Unsaved changes** to review them together. **Save** applies all drafts, including hidden rows. Leaving or reloading the page discards unsaved drafts. Cleanup under **Existing playback data** is a separate, immediate action.
+
+Names support case-insensitive matching and common Latin accents. ID matches require at least eight hexadecimal characters. Searching runs locally over Jellyfin's user list. The server still accepts up to 2,048 saved policies. New users who retain the default Normal mode need no entry.
 
 ## Choose a policy
 
@@ -34,12 +40,12 @@ The dashboard supports English, Spanish, Portuguese, French, Italian, Traditiona
    https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/main/manifest.json
    ```
 
-3. Open **Plugins → Catalog → Private Playback**, select **1.0.0.0**, install and restart Jellyfin.
+3. Open **Plugins → Catalog → Private Playback**, select **1.1.0.0**, install and restart Jellyfin.
 4. Open **Plugins → Private Playback**. Check **Protection is active** and server version **12.4.0.0**. Select the desired policy, save, then reopen the page to confirm.
 
 **Upgrading from 0.9.0** — The beta bundled `autoUpdate: false`. Use the catalog once after upgrading Jellyfin. The old assembly cannot run on 12.4. Avoid private playback until the new version is installed and active. Keep the existing XML. Previous private settings map to **Private history**, so choose **Incognito** explicitly for the extra protections. The new package enables future automatic updates.
 
-For a manual installation, verify the release checksums, stop Jellyfin and extract `private-playback_1.0.0.0.zip` directly into `plugins/Private Playback_1.0.0.0/`. Move earlier binary folders outside the plugins directory. Keep `plugins/configurations/Jellyfin.Plugin.PrivatePlayback.xml`. Restart and verify the status. The source and verification archives are for developers.
+For a manual installation, verify the release checksums, stop Jellyfin and extract `private-playback_1.1.0.0.zip` directly into `plugins/Private Playback_1.1.0.0/`. Move earlier binary folders outside the plugins directory. Keep `plugins/configurations/Jellyfin.Plugin.PrivatePlayback.xml`. Restart and verify the status. The source and verification archives are for developers.
 
 ## Manage data
 
@@ -59,7 +65,7 @@ npm ci --ignore-scripts
 ./scripts/build.sh
 ./scripts/package.sh
 JELLYFIN_BIN_DIR=/path/to/jellyfin \
-PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_1.0.0.0.zip" \
+PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_1.1.0.0.zip" \
 ./scripts/integration-test.sh
 ```
 
