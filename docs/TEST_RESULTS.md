@@ -8,7 +8,7 @@ Tested with .NET SDK 10.0.405, Jellyfin Server 12.4.0.0, the matching official w
 | .NET tests | 120 passed, including policy, concurrency, collection, cleanup, service registration and response handling |
 | JavaScript tests | 34 passed, including 14 locales, direction, directory filters, 2,500 synthetic users, hidden edits, account switches, delayed responses, deletion confirmation and configuration failure |
 | Dependency checks | NuGet including transitives and npm reported zero known vulnerabilities. All 29 npm packages had verified registry signatures |
-| SonarQube | Passed with 95.3% overall coverage and 89.2% on new code. See [analysis](SONARQUBE.md). |
+| SonarQube | Passed with 95.5% overall coverage and 90.6% on new code. See [analysis](SONARQUBE.md). |
 | Server integration | Passed with five server starts, two devices for a protected account, an ordinary account and an administrator |
 | Browser | Chrome with official server-hosted Jellyfin Web, movie details, account switch, configuration save and reload |
 | Upgrade rehearsal | Upgrade from 1.1.0.0 targets the same ABI and retains the schema-1 configuration. See the [catalog verification procedure](PACKAGING.md) |

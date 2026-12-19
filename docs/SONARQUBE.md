@@ -4,8 +4,8 @@ Private Playback 2.0.0 passed the built-in Sonar way Quality Gate on a local Son
 
 | Check | Result |
 | --- | --- |
-| New code coverage | 89.2% |
-| Overall coverage | 95.3% |
+| New code coverage | 90.6% |
+| Overall coverage | 95.5% |
 | New and overall duplication | 0.0% |
 | Active issues and hotspots | 0 |
 | Bugs, vulnerabilities and code smells | 0 |
