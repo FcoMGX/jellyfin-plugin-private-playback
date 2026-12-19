@@ -215,8 +215,8 @@ public sealed class Jellyfin12Tests
     {
         IServiceCollection services = new ServiceCollection();
         services.AddSingleton(_registry);
-        var first = Substitute.For<IEventConsumer<PlaybackStopEventArgs>>();
-        services.AddSingleton(first);
+        var first = new StopConsumer();
+        services.AddSingleton<IEventConsumer<PlaybackStopEventArgs>>(first);
         var registration = ServiceDescriptor.Scoped<IEventConsumer<PlaybackStopEventArgs>, StopConsumer>();
         services.Add(registration);
         PlaybackActivityFilter<PlaybackStopEventArgs>.Decorate(services, registration);
