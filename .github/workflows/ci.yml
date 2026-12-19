@@ -13,10 +13,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
-          dotnet-version: 9.0.316
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.405
           cache: true
           cache-dependency-path: '**/packages.lock.json'
       - name: Install verification dependencies
@@ -47,19 +52,19 @@ jobs:
         with:
           name: private-playback-${{ github.sha }}
           path: |
-            artifacts/private-playback_0.9.0.0.zip
-            artifacts/private-playback_0.9.0_source.zip
+            artifacts/private-playback_1.0.0.0.zip
+            artifacts/private-playback_1.0.0_source.zip
             artifacts/SHA256SUMS
             artifacts/test-results
 
-  jellyfin-10-11-11-integration:
+  jellyfin-12-4-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 9.0.316
+          dotnet-version: 10.0.405
       - name: Install integration dependencies
         run: |
           sudo apt-get update
@@ -73,11 +78,11 @@ jobs:
         run: |
           mkdir -p .ci
           curl --fail --location --retry 3 --output .ci/jellyfin.tar.gz \
-            https://repo.jellyfin.org/files/server/linux/latest-stable/amd64/jellyfin_10.11.11-amd64.tar.gz
-          echo '9f7f194a7e37777cfde0d107c088fc47e81c7904440046ac0ceb7a289546cf79  .ci/jellyfin.tar.gz' | sha256sum --check
+            https://repo.jellyfin.org/files/server/linux/stable/v12.4/amd64/jellyfin_12.4-amd64.tar.gz
+          echo 'e835e224571ac9186eed1d2239eeb0e972ab31eb61ade44594289afc94c15875  .ci/jellyfin.tar.gz' | sha256sum --check
           tar -xzf .ci/jellyfin.tar.gz -C .ci
       - name: Install ZIP and run isolated integration matrix
         run: >-
           JELLYFIN_BIN_DIR="$PWD/.ci/jellyfin"
-          PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_0.9.0.0.zip"
+          PRIVATE_PLAYBACK_PLUGIN_ZIP="$PWD/artifacts/private-playback_1.0.0.0.zip"
           ./scripts/integration-test.sh

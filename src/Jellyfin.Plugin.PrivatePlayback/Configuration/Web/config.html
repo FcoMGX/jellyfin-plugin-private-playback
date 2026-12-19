@@ -13,70 +13,71 @@
         <div data-role="content">
             <div class="content-primary">
                 <h2 data-i18n="Title">Private Playback</h2>
-                <p data-i18n="Intro"></p>
+                <p data-i18n="Intro">Choose which playback state Jellyfin may persist for each user. Identity is matched by the immutable user ID.</p>
 
-                <div class="verticalSection">
-                    <h3 data-i18n="StatusTitle"></h3>
+                <section class="verticalSection">
+                    <h3 data-i18n="StatusTitle">Enforcement status</h3>
                     <p id="privatePlaybackStatus" role="status"></p>
                     <p id="privatePlaybackStatusReason" class="fieldDescription"></p>
-                </div>
+                </section>
 
                 <form id="privatePlaybackConfigurationForm">
                     <div id="privatePlaybackUsers"></div>
-                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                        <span data-i18n="Save"></span>
+                    <button is="emby-button" type="submit" disabled class="raised button-submit block emby-button">
+                        <span data-i18n="Save">Save</span>
                     </button>
                 </form>
 
-                <div class="verticalSection">
-                    <h3 data-i18n="LimitationTitle"></h3>
-                    <p data-i18n="LimitationText"></p>
-                </div>
+                <section class="verticalSection">
+                    <h3 data-i18n="LimitationTitle">Client limitation</h3>
+                    <p data-i18n="LimitationText">Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications.</p>
+                </section>
             </div>
         </div>
 
         <template id="privatePlaybackUserTemplate">
-            <div class="verticalSection privatePlaybackUser" data-user-id="">
-                <h3 data-name="userName"></h3>
-                <p data-name="missingUser" class="fieldDescription hide" data-i18n="UserMissing"></p>
+            <article class="verticalSection privatePlaybackUser" data-user-id="">
+                <h3 data-name="userName">User</h3>
+                <p data-name="missingUser" class="fieldDescription hide" data-i18n="UserMissing">This saved user ID no longer exists. Select Normal and save to remove this stale entry.</p>
                 <div class="selectContainer">
-                    <label class="selectLabel" data-name="modeLabel" data-i18n="ModeLabel"></label>
-                    <select is="emby-select" data-name="mode" class="emby-select-withcolor emby-select">
-                        <option value="0" data-i18n="ModeNormal"></option>
-                        <option value="1" data-i18n="ModePrivate"></option>
-                        <option value="2" data-i18n="ModeCustom"></option>
+                    <label class="selectLabel" for="privatePlaybackMode" data-name="modeLabel" data-i18n="ModeLabel">Playback policy</label>
+                    <select id="privatePlaybackMode" is="emby-select" data-name="mode" class="emby-select-withcolor emby-select">
+                        <option value="0" data-i18n="ModeNormal">Normal Jellyfin behaviour</option>
+                        <option value="1" data-i18n="ModePrivate">Private history</option>
+                        <option value="3" data-i18n="ModeIncognito">Incognito</option>
+                        <option value="2" data-i18n="ModeCustom">Custom</option>
                     </select>
                     <div data-name="modeDescription" class="fieldDescription"></div>
                 </div>
                 <div data-name="customOptions" class="hide">
                     <label class="checkboxContainer checkboxContainer-withDescription">
                         <input is="emby-checkbox" type="checkbox" data-name="rememberProgress">
-                        <span data-i18n="RememberProgress"></span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberProgressHelp"></span>
+                        <span data-i18n="RememberProgress">Remember playback progress</span>
+                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberProgressHelp">Allows resume position and Continue Watching to change.</span>
                     </label>
                     <label class="checkboxContainer checkboxContainer-withDescription">
                         <input is="emby-checkbox" type="checkbox" data-name="rememberWatched">
-                        <span data-i18n="RememberWatched"></span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberWatchedHelp"></span>
+                        <span data-i18n="RememberWatched">Remember watched state</span>
+                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RememberWatchedHelp">Allows played/unplayed state and derived watched indicators to change.</span>
                     </label>
                     <label class="checkboxContainer checkboxContainer-withDescription">
                         <input is="emby-checkbox" type="checkbox" data-name="recordHistory">
-                        <span data-i18n="RecordHistory"></span>
-                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RecordHistoryHelp"></span>
+                        <span data-i18n="RecordHistory">Record playback history</span>
+                        <span class="fieldDescription checkboxFieldDescription" data-i18n="RecordHistoryHelp">Allows play count and last-played date to change.</span>
                     </label>
                 </div>
-                <div data-name="cleanup" class="verticalSection">
-                    <h4 data-i18n="CleanupTitle"></h4>
-                    <p class="fieldDescription" data-i18n="CleanupWarning"></p>
+                <section data-name="cleanup" class="verticalSection">
+                    <h4 data-i18n="CleanupTitle">Existing playback data</h4>
+                    <p class="fieldDescription" data-i18n="CleanupWarning">Optional and destructive: clears only progress, watched state, play count and last-played date. Favourites, ratings and track choices remain.</p>
                     <button is="emby-button" type="button" class="raised emby-button" data-name="preview">
-                        <span data-i18n="Preview"></span>
+                        <span data-i18n="Preview">Preview affected items</span>
                     </button>
-                    <button is="emby-button" type="button" class="raised button-delete emby-button" data-name="clear">
-                        <span data-i18n="Clear"></span>
+                    <button is="emby-button" type="button" class="raised button-delete emby-button" data-name="clear" disabled>
+                        <span data-i18n="Clear">Clear playback data</span>
                     </button>
                     <p data-name="cleanupResult" role="status"></p>
-                </div>
-            </div>
+                </section>
+            </article>
         </template>
     </div>
 </body>

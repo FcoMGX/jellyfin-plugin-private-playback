@@ -11,33 +11,31 @@ namespace Jellyfin.Plugin.PrivatePlayback;
 /// <summary>
 /// Private Playback plugin entry point.
 /// </summary>
-public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
+public sealed class PrivatePlaybackPlugin : BasePlugin<PluginConfiguration>, IHasWebPages
 {
-    private readonly ILogger<Plugin> _logger;
+    private readonly Lock _updateLock = new();
+    private readonly ILogger<PrivatePlaybackPlugin> _logger;
     private readonly PolicyRegistry _policies;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Plugin"/> class.
+    /// Initializes a new instance of the <see cref="PrivatePlaybackPlugin"/> class.
     /// </summary>
     /// <param name="applicationPaths">Jellyfin application paths.</param>
     /// <param name="xmlSerializer">Jellyfin XML serializer.</param>
     /// <param name="policies">The live policy registry.</param>
     /// <param name="logger">The plugin logger.</param>
-    public Plugin(
+    public PrivatePlaybackPlugin(
         IApplicationPaths applicationPaths,
         IXmlSerializer xmlSerializer,
         PolicyRegistry policies,
-        ILogger<Plugin> logger)
+        ILogger<PrivatePlaybackPlugin> logger)
         : base(applicationPaths, xmlSerializer)
     {
+        ArgumentNullException.ThrowIfNull(xmlSerializer);
         _policies = policies;
         _logger = logger;
-        Instance = this;
         LoadPolicySnapshot(xmlSerializer);
     }
-
-    /// <summary>Gets the active plugin instance.</summary>
-    public static Plugin? Instance { get; private set; }
 
     /// <inheritdoc />
     public override string Name => "Private Playback";
@@ -57,9 +55,33 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             throw new ArgumentException("The configuration has the wrong type.", nameof(configuration));
         }
 
-        var snapshot = ConfigurationValidator.ValidateAndBuild(typedConfiguration);
-        base.UpdateConfiguration(typedConfiguration);
-        _policies.Publish(snapshot);
+        lock (_updateLock)
+        {
+            var snapshot = ConfigurationValidator.ValidateAndBuild(typedConfiguration);
+            SaveConfiguration(typedConfiguration);
+            Configuration = typedConfiguration;
+            _policies.Publish(snapshot);
+            ConfigurationChanged?.Invoke(this, typedConfiguration);
+        }
+    }
+
+    /// <inheritdoc />
+    public override void SaveConfiguration(PluginConfiguration config)
+    {
+        lock (_updateLock)
+        {
+            Directory.CreateDirectory(ApplicationPaths.PluginConfigurationsPath);
+            var temporary = ConfigurationFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                XmlSerializer.SerializeToFile(config, temporary);
+                File.Move(temporary, ConfigurationFilePath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -97,7 +119,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             {
                 configuration = (PluginConfiguration)xmlSerializer.DeserializeFromFile(
                     typeof(PluginConfiguration),
-                    ConfigurationFilePath);
+                    ConfigurationFilePath) ?? throw new InvalidDataException("Configuration is empty.");
             }
             else
             {
@@ -113,7 +135,8 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
                 SaveConfiguration(configuration);
             }
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException
+            or InvalidDataException or UnauthorizedAccessException or System.Xml.XmlException)
         {
             Configuration = new PluginConfiguration();
             _policies.PublishSafeDefault();

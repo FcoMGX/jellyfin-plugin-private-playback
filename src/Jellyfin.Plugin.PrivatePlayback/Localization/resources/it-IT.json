@@ -33,5 +33,8 @@
   "CleanupError": "L’operazione sui dati di riproduzione non è riuscita.",
   "Loading": "Caricamento…",
   "LimitationTitle": "Limitazione dei client",
-  "LimitationText": "I client Jellyfin possono continuare a mostrare i controlli dello stato visto. La protezione lato server è quella effettiva; questo plugin non modifica le applicazioni client."
+  "LimitationText": "I client Jellyfin possono continuare a mostrare i controlli dello stato visto. La protezione lato server è quella effettiva; questo plugin non modifica le applicazioni client.",
+  "ModeIncognito": "In incognito",
+  "IncognitoDescription": "Mantiene invariati cronologia, avanzamento, stato di visione e tracce. Omette le nuove riproduzioni dalle attività del pannello. Sessioni in corso, registri diagnostici e altri plugin possono mostrare i titoli.",
+  "ChangedElsewhere": "Le impostazioni sono cambiate in un’altra sessione. Riapri la pagina prima di salvare."
 }

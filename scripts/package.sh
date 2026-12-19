@@ -2,11 +2,11 @@
 set -euo pipefail
 
 project_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-version=0.9.0
-assembly_version=0.9.0.0
+version=1.0.0
+assembly_version=1.0.0.0
 artifact_dir=${ARTIFACT_DIR:-"$project_root/artifacts"}
-source_date_epoch=${SOURCE_DATE_EPOCH:-1786320000}
-plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net9.0/Jellyfin.Plugin.PrivatePlayback.dll"
+source_date_epoch=${SOURCE_DATE_EPOCH:-1797638400}
+plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net10.0/Jellyfin.Plugin.PrivatePlayback.dll"
 install_zip="$artifact_dir/private-playback_${assembly_version}.zip"
 source_zip="$artifact_dir/private-playback_${version}_source.zip"
 evidence_zip="$artifact_dir/private-playback_${version}_verification.zip"
@@ -26,16 +26,11 @@ cp "$plugin_dll" "$stage_root/install/Jellyfin.Plugin.PrivatePlayback.dll"
 cp "$project_root/packaging/meta.json" "$stage_root/install/meta.json"
 
 while IFS= read -r -d '' source_file; do
-    relative=${source_file#"$project_root/"}
+    relative=$source_file
     destination="$stage_root/source/private-playback-$version/$relative"
     mkdir -p "$(dirname "$destination")"
-    cp "$source_file" "$destination"
-done < <(find "$project_root" -type f \
-    ! -path "$project_root/artifacts/*" \
-    ! -path '*/bin/*' \
-    ! -path '*/obj/*' \
-    ! -path '*/.git/*' \
-    -print0 | sort -z)
+    cp "$project_root/$source_file" "$destination"
+done < <(git -C "$project_root" ls-files -z)
 
 find "$stage_root/install" "$stage_root/source" -type f -exec touch -d "@$source_date_epoch" {} +
 (

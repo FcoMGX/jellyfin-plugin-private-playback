@@ -16,7 +16,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
     private readonly IUserDataManager _inner;
     private readonly ILogger<PolicyUserDataManager> _logger;
     private readonly PolicyRegistry _policies;
-    private readonly object[] _lockStripes;
+    private readonly Lock[] _lockStripes;
 
     public PolicyUserDataManager(
         IUserDataManager inner,
@@ -26,10 +26,10 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         _inner = inner;
         _policies = policies;
         _logger = logger;
-        _lockStripes = new object[LockStripeCount];
+        _lockStripes = new Lock[LockStripeCount];
         for (var index = 0; index < _lockStripes.Length; index++)
         {
-            _lockStripes[index] = new object();
+            _lockStripes[index] = new Lock();
         }
     }
 
@@ -50,7 +50,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(userData);
 
-        var policy = GetPolicy(user.Id);
+        var policy = _policies.GetPolicy(user.Id);
         if (policy.IsNormal)
         {
             _inner.SaveUserData(user, item, userData, reason, cancellationToken);
@@ -64,12 +64,19 @@ internal sealed class PolicyUserDataManager : IUserDataManager
             var baseline = _inner.GetUserData(user, item);
             if (baseline is null)
             {
-                _logger.LogWarning("Jellyfin returned no user data baseline; normal save behaviour will be used.");
-                _inner.SaveUserData(user, item, userData, reason, cancellationToken);
+                _logger.LogWarning("Jellyfin returned no user data baseline. Protected write skipped.");
                 return;
             }
 
-            var filtered = Filter(Clone(userData), baseline, policy);
+            // Playback events carry a potentially stale copy of favourites and ratings.
+            var candidate = Clone(userData);
+            if (reason is UserDataSaveReason.PlaybackStart or UserDataSaveReason.PlaybackProgress or UserDataSaveReason.PlaybackFinished)
+            {
+                candidate.IsFavorite = baseline.IsFavorite;
+                candidate.Rating = baseline.Rating;
+            }
+
+            var filtered = Filter(candidate, baseline, policy);
             if (!PersistedValuesEqual(filtered, baseline))
             {
                 _inner.SaveUserData(user, item, filtered, reason, cancellationToken);
@@ -87,7 +94,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(userDataDto);
 
-        var policy = GetPolicy(user.Id);
+        var policy = _policies.GetPolicy(user.Id);
         if (policy.IsNormal)
         {
             _inner.SaveUserData(user, item, userDataDto, reason);
@@ -99,8 +106,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
             var baseline = _inner.GetUserData(user, item);
             if (baseline is null)
             {
-                _logger.LogWarning("Jellyfin returned no user data baseline; normal DTO save behaviour will be used.");
-                _inner.SaveUserData(user, item, userDataDto, reason);
+                _logger.LogWarning("Jellyfin returned no user data baseline. Protected write skipped.");
                 return;
             }
 
@@ -120,10 +126,52 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         ArgumentNullException.ThrowIfNull(item);
 
         var data = _inner.GetUserData(user, item);
-        return data is null || GetPolicy(user.Id).IsNormal
+        return data is null || _policies.GetPolicy(user.Id).IsNormal
             ? data
             : Clone(data);
     }
+
+    public Dictionary<Guid, UserItemData> GetUserDataBatch(IReadOnlyList<BaseItem> items, User user)
+    {
+        var batch = _inner.GetUserDataBatch(items, user);
+        return _policies.GetPolicy(user.Id).IsNormal
+            ? batch
+            : batch.ToDictionary(pair => pair.Key, pair => Clone(pair.Value));
+    }
+
+    public VersionResumeData? GetResumeUserData(User user, BaseItem item)
+    {
+        var resume = _inner.GetResumeUserData(user, item);
+        return resume is null || _policies.GetPolicy(user.Id).IsNormal ? resume : CopyResume(resume);
+    }
+
+    public IReadOnlyDictionary<Guid, VersionResumeData> GetResumeUserDataBatch(IReadOnlyList<BaseItem> items, User user)
+    {
+        var batch = _inner.GetResumeUserDataBatch(items, user);
+        return _policies.GetPolicy(user.Id).IsNormal
+            ? batch
+            : batch.ToDictionary(pair => pair.Key, pair => CopyResume(pair.Value));
+    }
+
+    public void ResetPlaybackStreamSelections(User user, BaseItem item)
+    {
+        if (_policies.GetPolicy(user.Id).IsNormal)
+        {
+            _inner.ResetPlaybackStreamSelections(user, item);
+            return;
+        }
+
+        lock (GetLock(user.Id, item.Id))
+        {
+            if (!_policies.GetPolicy(user.Id).IsIncognito)
+            {
+                _inner.ResetPlaybackStreamSelections(user, item);
+            }
+        }
+    }
+
+    private static VersionResumeData CopyResume(VersionResumeData resume)
+        => resume with { UserData = Clone(resume.UserData) };
 
     public UserItemDataDto? GetUserDataDto(BaseItem item, User user)
         => _inner.GetUserDataDto(item, user);
@@ -206,7 +254,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
             && left.PlaybackPositionTicks == right.PlaybackPositionTicks
             && left.PlayCount == right.PlayCount
             && left.Played == right.Played
-            && left.Rating == right.Rating
+            && Nullable.Equals(left.Rating, right.Rating)
             && left.SubtitleStreamIndex == right.SubtitleStreamIndex;
 
     private static bool ContainsPlaybackData(UserItemData data)
@@ -258,6 +306,12 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         UserItemData baseline,
         PlaybackPolicy policy)
     {
+        if (policy.IsIncognito)
+        {
+            candidate.AudioStreamIndex = baseline.AudioStreamIndex;
+            candidate.SubtitleStreamIndex = baseline.SubtitleStreamIndex;
+        }
+
         if (!policy.RememberProgress)
         {
             candidate.PlaybackPositionTicks = baseline.PlaybackPositionTicks;
@@ -277,20 +331,7 @@ internal sealed class PolicyUserDataManager : IUserDataManager
         return candidate;
     }
 
-    private PlaybackPolicy GetPolicy(Guid userId)
-    {
-        try
-        {
-            return _policies.GetPolicy(userId);
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "Private Playback policy lookup failed; normal Jellyfin behavior will be used.");
-            return PlaybackPolicy.Normal;
-        }
-    }
-
-    private object GetLock(Guid userId, Guid itemId)
+    private Lock GetLock(Guid userId, Guid itemId)
     {
         var hash = HashCode.Combine(userId, itemId) & int.MaxValue;
         return _lockStripes[hash % _lockStripes.Length];

@@ -33,5 +33,8 @@
   "CleanupError": "播放資料操作失敗。",
   "Loading": "載入中…",
   "LimitationTitle": "用戶端限制",
-  "LimitationText": "Jellyfin 用戶端仍可能顯示已觀看控制項。以伺服器端保護為準；此外掛程式不會修改用戶端應用程式。"
+  "LimitationText": "Jellyfin 用戶端仍可能顯示已觀看控制項。以伺服器端保護為準；此外掛程式不會修改用戶端應用程式。",
+  "ModeIncognito": "無痕模式",
+  "IncognitoDescription": "保留原本的播放紀錄、進度、觀看狀態與音軌及字幕選擇。控制台的活動紀錄不會新增播放項目。即時工作階段、診斷記錄和其他外掛仍可能顯示標題。",
+  "ChangedElsewhere": "其他工作階段已變更設定。請重新開啟此頁再儲存。"
 }

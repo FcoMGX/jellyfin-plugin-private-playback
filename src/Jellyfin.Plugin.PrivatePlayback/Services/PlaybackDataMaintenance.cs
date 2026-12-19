@@ -43,7 +43,11 @@ internal sealed class PlaybackDataMaintenance : IPlaybackDataMaintenance
         foreach (var item in GetItems())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (_userDataManager.ClearPersistedPlaybackData(user, item, cancellationToken))
+            // The library query can return detached instances. Jellyfin 12.4 refreshes
+            // only the instance passed to SaveUserData, so write through its item cache.
+            if (_userDataManager.HasPersistedPlaybackData(user, item, cancellationToken)
+                && _libraryManager.GetItemById(item.Id) is { } current
+                && _userDataManager.ClearPersistedPlaybackData(user, current, cancellationToken))
             {
                 count++;
             }
@@ -57,6 +61,7 @@ internal sealed class PlaybackDataMaintenance : IPlaybackDataMaintenance
         {
             Recursive = true,
             IsFolder = false,
+            IncludeAlternateVersions = true,
             EnableTotalRecordCount = false,
             MediaTypes = [MediaType.Audio, MediaType.Video, MediaType.Book]
         });

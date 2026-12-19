@@ -33,5 +33,8 @@
   "CleanupError": "L’opération sur les données de lecture a échoué.",
   "Loading": "Chargement…",
   "LimitationTitle": "Limitation des clients",
-  "LimitationText": "Les clients Jellyfin peuvent continuer à afficher les commandes d’état vu. La protection côté serveur fait foi ; ce plugin ne modifie pas les applications clientes."
+  "LimitationText": "Les clients Jellyfin peuvent continuer à afficher les commandes d’état vu. La protection côté serveur fait foi ; ce plugin ne modifie pas les applications clientes.",
+  "ModeIncognito": "Navigation privée",
+  "IncognitoDescription": "Conserve l’historique, la progression, le statut de visionnage et les pistes. Omet les nouvelles lectures dans l’activité du tableau de bord. Les sessions en direct, les journaux de diagnostic et les autres extensions peuvent afficher les titres.",
+  "ChangedElsewhere": "Une autre session a modifié les paramètres. Rouvrez la page avant d’enregistrer."
 }

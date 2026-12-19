@@ -9,7 +9,7 @@ public sealed class EmbeddedResourcesTests
     [Fact]
     public void EveryLocaleHasTheSameNonEmptyKeys()
     {
-        var assembly = typeof(Plugin).Assembly;
+        var assembly = typeof(PrivatePlaybackPlugin).Assembly;
         HashSet<string>? expectedKeys = null;
         foreach (var culture in Cultures)
         {
@@ -60,7 +60,7 @@ public sealed class EmbeddedResourcesTests
 
     private static string ReadResource(string resourceName)
     {
-        using var stream = typeof(Plugin).Assembly.GetManifestResourceStream(resourceName);
+        using var stream = typeof(PrivatePlaybackPlugin).Assembly.GetManifestResourceStream(resourceName);
         Assert.NotNull(stream);
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();

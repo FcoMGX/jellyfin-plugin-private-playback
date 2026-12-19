@@ -1,16 +1,16 @@
 {
   "category": "General",
-  "changelog": "Initial beta for Jellyfin 10.11.11.",
+  "changelog": "Jellyfin 12.4 support, Incognito mode, safer configuration and multi-version playback protection.",
   "description": "Prevents selected users from persisting configured playback state.",
   "guid": "bb23ffd1-026a-4598-8133-e77ae50ccad7",
   "name": "Private Playback",
   "overview": "Per-user server-side control over resume progress, watched state and playback history.",
   "owner": "FcoMGX",
-  "targetAbi": "10.11.11.0",
-  "timestamp": "2026-08-10T00:00:00Z",
-  "version": "0.9.0.0",
+  "targetAbi": "12.4.0.0",
+  "timestamp": "2026-12-19T00:00:00Z",
+  "version": "1.0.0.0",
   "status": 0,
-  "autoUpdate": false,
+  "autoUpdate": true,
   "imagePath": null,
   "assemblies": [
     "Jellyfin.Plugin.PrivatePlayback.dll"

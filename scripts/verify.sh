@@ -24,10 +24,17 @@ while IFS= read -r shell_file; do
 done < <(rg --files -g '*.sh' | sort)
 
 node --input-type=module --check < src/Jellyfin.Plugin.PrivatePlayback/Configuration/Web/config.js
-node tests/web/config.test.mjs
+mkdir -p artifacts
+node --experimental-test-coverage --test-coverage-include='**/config.js' \
+    --test-reporter=spec --test-reporter-destination=stdout \
+    --test-reporter=lcov --test-reporter-destination=artifacts/web.lcov \
+    --test tests/web/config.test.mjs
 
 if rg -n --hidden \
     --glob '!scripts/verify.sh' \
+    --glob '!**/node_modules/**' \
+    --glob '!.sonarqube/**' \
+    --glob '!.git/**' \
     --glob '!**/bin/**' \
     --glob '!**/obj/**' \
     --glob '!artifacts/**' \
@@ -38,6 +45,9 @@ fi
 
 if rg -n --hidden \
     --glob '!scripts/verify.sh' \
+    --glob '!**/node_modules/**' \
+    --glob '!.sonarqube/**' \
+    --glob '!.git/**' \
     --glob '!**/bin/**' \
     --glob '!**/obj/**' \
     --glob '!artifacts/**' \

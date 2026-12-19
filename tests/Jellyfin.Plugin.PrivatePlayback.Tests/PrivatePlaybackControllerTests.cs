@@ -21,7 +21,7 @@ public sealed class PrivatePlaybackControllerTests
     [Fact]
     public void StatusReturnsExactEnforcementState()
     {
-        var status = new EnforcementStatus(true, "active", "10.11.11.0");
+        var status = new EnforcementStatus(true, "active", "12.4.0.0");
         var controller = new PrivatePlaybackController(status, new FakeMaintenance());
 
         var result = Assert.IsType<OkObjectResult>(controller.GetStatus().Result);
@@ -100,7 +100,7 @@ public sealed class PrivatePlaybackControllerTests
     }
 
     private static PrivatePlaybackController ActiveController(IPlaybackDataMaintenance maintenance)
-        => new(new EnforcementStatus(true, "active", "10.11.11.0"), maintenance);
+        => new(new EnforcementStatus(true, "active", "12.4.0.0"), maintenance);
 
     private sealed class FakeMaintenance : IPlaybackDataMaintenance
     {

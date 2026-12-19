@@ -39,7 +39,7 @@ internal sealed class FakeUserDataManager : IUserDataManager
         UserDataSaved?.Invoke(this, new UserDataSaveEventArgs
         {
             Item = item,
-            Keys = item.GetUserDataKeys(),
+            Keys = [saved.Key],
             SaveReason = reason,
             UserData = saved,
             UserId = user.Id
@@ -95,6 +95,25 @@ internal sealed class FakeUserDataManager : IUserDataManager
         => _data.GetOrAdd(
             (user.Id, item.Id),
             _ => new UserItemData { Key = item.Id.ToString("N") });
+
+    public Dictionary<Guid, UserItemData> GetUserDataBatch(IReadOnlyList<BaseItem> items, User user)
+        => items.ToDictionary(item => item.Id, item => GetUserData(user, item));
+
+    public VersionResumeData? GetResumeUserData(User user, BaseItem item)
+        => GetUserData(user, item).PlaybackPositionTicks > 0
+            ? new VersionResumeData(item.Id, GetUserData(user, item))
+            : null;
+
+    public IReadOnlyDictionary<Guid, VersionResumeData> GetResumeUserDataBatch(IReadOnlyList<BaseItem> items, User user)
+        => items.Select(item => GetResumeUserData(user, item))
+            .OfType<VersionResumeData>().ToDictionary(resume => resume.VersionId);
+
+    public void ResetPlaybackStreamSelections(User user, BaseItem item)
+    {
+        var data = GetUserData(user, item);
+        data.AudioStreamIndex = null;
+        data.SubtitleStreamIndex = null;
+    }
 
     public UserItemDataDto GetUserDataDto(BaseItem item, User user)
         => ToDto(GetUserData(user, item), item.Id);

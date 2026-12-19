@@ -43,7 +43,7 @@ public sealed class PolicyUserDataManagerTests
         candidate.Rating = 8;
         candidate.AudioStreamIndex = 2;
         candidate.SubtitleStreamIndex = 3;
-        manager.SaveUserData(user, item, candidate, UserDataSaveReason.PlaybackFinished, CancellationToken.None);
+        manager.SaveUserData(user, item, candidate, UserDataSaveReason.UpdateUserData, CancellationToken.None);
 
         var persisted = inner.Persisted(user, item);
         Assert.Equal(100, persisted.PlaybackPositionTicks);

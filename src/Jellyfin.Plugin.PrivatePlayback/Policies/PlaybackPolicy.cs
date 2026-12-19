@@ -17,6 +17,12 @@ public readonly record struct PlaybackPolicy(
     /// <summary>Gets a policy that protects every supported playback field.</summary>
     public static PlaybackPolicy FullPrivate { get; } = new(false, false, false);
 
+    /// <summary>Gets the opt-in policy for playback without track or dashboard activity records.</summary>
+    public static PlaybackPolicy Incognito { get; } = FullPrivate with { IsIncognito = true };
+
+    /// <summary>Gets a value indicating whether the additional playback protections are enabled.</summary>
+    public bool IsIncognito { get; private init; }
+
     /// <summary>Gets a value indicating whether no field is protected.</summary>
-    public bool IsNormal => RememberProgress && RememberWatched && RecordHistory;
+    public bool IsNormal => !IsIncognito && RememberProgress && RememberWatched && RecordHistory;
 }

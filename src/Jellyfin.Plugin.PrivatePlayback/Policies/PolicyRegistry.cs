@@ -5,8 +5,10 @@ namespace Jellyfin.Plugin.PrivatePlayback.Policies;
 /// </summary>
 public sealed class PolicyRegistry
 {
-    private IReadOnlyDictionary<Guid, PlaybackPolicy> _snapshot =
-        new Dictionary<Guid, PlaybackPolicy>();
+    private IReadOnlyDictionary<Guid, PlaybackPolicy>? _snapshot;
+
+    /// <summary>Gets a value indicating whether a valid configuration was loaded.</summary>
+    public bool IsValid => Volatile.Read(ref _snapshot) is not null;
 
     /// <summary>Gets the effective policy for a user.</summary>
     /// <param name="userId">The immutable Jellyfin user id.</param>
@@ -14,7 +16,7 @@ public sealed class PolicyRegistry
     public PlaybackPolicy GetPolicy(Guid userId)
     {
         var snapshot = Volatile.Read(ref _snapshot);
-        return snapshot.TryGetValue(userId, out var policy)
+        return snapshot is not null && snapshot.TryGetValue(userId, out var policy)
             ? policy
             : PlaybackPolicy.Normal;
     }
@@ -30,5 +32,5 @@ public sealed class PolicyRegistry
 
     /// <summary>Atomically restores the fail-safe normal-behaviour snapshot.</summary>
     public void PublishSafeDefault()
-        => Volatile.Write(ref _snapshot, new Dictionary<Guid, PlaybackPolicy>());
+        => Volatile.Write(ref _snapshot, null);
 }

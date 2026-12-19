@@ -92,7 +92,7 @@ public sealed class PrivatePlaybackController : ControllerBase
         }
 
         if (!string.Equals(
-                request.Confirmation,
+                request?.Confirmation,
                 CleanupConfirmation,
                 StringComparison.Ordinal))
         {

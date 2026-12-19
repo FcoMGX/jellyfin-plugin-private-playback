@@ -155,9 +155,8 @@ public sealed class ConfigurationValidatorTests
     {
         var configuration = new PluginConfiguration
         {
-            UserPolicies = Enumerable.Range(0, 2049)
-                .Select(_ => new UserPlaybackPolicyConfiguration { UserId = Guid.NewGuid() })
-                .ToArray()
+            UserPolicies = [.. Enumerable.Range(0, 2049)
+                .Select(_ => new UserPlaybackPolicyConfiguration { UserId = Guid.NewGuid() })]
         };
 
         Assert.Throws<InvalidDataException>(() =>

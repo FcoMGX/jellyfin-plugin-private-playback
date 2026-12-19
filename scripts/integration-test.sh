@@ -14,7 +14,9 @@ fi
 }
 plugin_zip=${PRIVATE_PLAYBACK_PLUGIN_ZIP:-}
 test_root=${PRIVATE_PLAYBACK_TEST_ROOT:-$(mktemp -d)}
-base_url=http://127.0.0.1:8096
+mkdir -p "$test_root"
+test_root=$(cd "$test_root" && pwd -P)
+base_url=http://127.0.0.1:18396
 plugin_id=bb23ffd1-026a-4598-8133-e77ae50ccad7
 server_pid=
 run_number=0
@@ -48,12 +50,12 @@ api() {
     local data=${4:-}
     local args=(-fsS --noproxy '*' --connect-timeout 3 --max-time 30 -X "$method" -H 'Accept: application/json')
     if [[ -n "$token" ]]; then
-        args+=(-H "X-Emby-Token: $token")
+        args+=(-H "Authorization: MediaBrowser Token=\"$token\"")
     fi
     if [[ -n "$data" ]]; then
         args+=(-H 'Content-Type: application/json' --data "$data")
     fi
-    curl "${args[@]}" "$base_url$path"
+    curl "${args[@]}" "$base_url$path" || fail "$method $path failed"
 }
 
 auth() {
@@ -89,7 +91,7 @@ start_server() {
         >"$console_log" 2>&1 &
     server_pid=$!
 
-    for _ in $(seq 1 90); do
+    for attempt in $(seq 1 90); do
         if grep -q 'Startup complete' "$console_log" \
             && curl -fsS --noproxy '*' --connect-timeout 1 --max-time 2 "$base_url/System/Info/Public" >/dev/null 2>&1; then
             return
@@ -145,16 +147,26 @@ wait_for_next_up() {
     return 1
 }
 
-plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net9.0/Jellyfin.Plugin.PrivatePlayback.dll"
+plugin_dll="$project_root/src/Jellyfin.Plugin.PrivatePlayback/bin/Release/net10.0/Jellyfin.Plugin.PrivatePlayback.dll"
 [[ -f "$plugin_dll" ]] || fail "build the Release plugin before running integration tests"
 [[ -x "$jellyfin_bin_dir/jellyfin" ]] || fail "Jellyfin executable was not found"
 version_output=$("$jellyfin_bin_dir/jellyfin" --version 2>&1 || true)
-[[ "$version_output" == *"10.11.11.0"* ]] || fail "Jellyfin must be exactly 10.11.11.0"
+[[ "$version_output" == *"12.4.0.0"* ]] || fail "Jellyfin must be exactly 12.4.0.0"
 
-plugin_dir="$test_root/data/plugins/Private Playback_0.9.0.0"
+plugin_dir="$test_root/data/plugins/Private Playback_1.0.0.0"
 media_dir="$test_root/media"
 episode_dir="$test_root/television/Integration Show/Season 01"
 mkdir -p "$plugin_dir" "$media_dir" "$episode_dir" "$test_root/config" "$test_root/cache" "$test_root/log"
+[[ ! -e "$test_root/config/network.xml" ]] || fail "use a fresh test directory"
+cat > "$test_root/config/network.xml" <<'XML'
+<NetworkConfiguration>
+    <LocalNetworkAddresses><string>127.0.0.1</string></LocalNetworkAddresses>
+    <InternalHttpPort>18396</InternalHttpPort>
+    <PublicHttpPort>18396</PublicHttpPort>
+    <AutoDiscovery>false</AutoDiscovery>
+    <EnableRemoteAccess>false</EnableRemoteAccess>
+</NetworkConfiguration>
+XML
 if [[ -n "$plugin_zip" ]]; then
     [[ -f "$plugin_zip" ]] || fail "the requested installable ZIP does not exist"
     unzip -q "$plugin_zip" -d "$plugin_dir"
@@ -174,7 +186,7 @@ cp "$media_dir/private-playback-test.mp4" "$episode_dir/Integration Show - S01E0
 
 start_server
 public_info=$(api GET '/System/Info/Public')
-jq -e '(.Version // .version) == "10.11.11"' <<<"$public_info" >/dev/null || fail "unexpected server version"
+jq -e '(.Version // .version) == "12.4.0"' <<<"$public_info" >/dev/null || fail "unexpected server version"
 
 api GET '/Startup/User' >/dev/null
 api POST '/Startup/User' '' '{"Name":"IntegrationAdmin","Password":"admin-pass"}' >/dev/null
@@ -192,14 +204,15 @@ normal_id=$(jq -er '.Id // .id' <<<"$normal_user")
 
 encoded_media=$(jq -rn --arg value "$media_dir" '$value | @uri')
 encoded_television=$(jq -rn --arg value "$test_root/television" '$value | @uri')
-api POST "/Library/VirtualFolders?name=Integration&collectionType=movies&paths=$encoded_media&refreshLibrary=true" "$admin_token" '{}' >/dev/null
+api POST "/Library/VirtualFolders?name=Integration&collectionType=movies&paths=$encoded_media&refreshLibrary=false" "$admin_token" '{}' >/dev/null
 api POST "/Library/VirtualFolders?name=IntegrationTV&collectionType=tvshows&paths=$encoded_television&refreshLibrary=true" "$admin_token" '{}' >/dev/null
 item_id=
 episode_one_id=
 episode_two_id=
 season_id=
 series_id=
-for _ in $(seq 1 90); do
+for attempt in $(seq 1 90); do
+    if (( attempt == 7 )); then api POST "/Library/Refresh" "$admin_token" >/dev/null; fi
     items=$(api GET "/Items?UserId=$admin_id&Recursive=true&IncludeItemTypes=Movie&Fields=Path" "$admin_token")
     item_id=$(jq -r '(.Items // .items)[0].Id // (.Items // .items)[0].id // empty' <<<"$items")
     episodes=$(api GET "/Items?UserId=$admin_id&Recursive=true&IncludeItemTypes=Episode&SortBy=IndexNumber&SortOrder=Ascending" "$admin_token")
@@ -212,7 +225,7 @@ for _ in $(seq 1 90); do
 done
 [[ -n "$item_id" ]] || fail "synthetic movie was not imported"
 [[ -n "$episode_two_id" && -n "$season_id" && -n "$series_id" ]] || fail "synthetic television series was not imported"
-pass "Jellyfin 10.11.11 loaded the plugin package and synthetic movie/episode media"
+pass "Jellyfin 12.4.0 loaded the plugin package and synthetic movie/episode media"
 
 private_auth_a=$(auth PrivateUser private-pass private-device-a)
 private_auth_b=$(auth PrivateUser private-pass private-device-b)
@@ -228,20 +241,23 @@ plugin_configuration=$(jq -cn \
     --arg private_id "$private_id" \
     --arg normal_id "$normal_id" \
     '{SchemaVersion:1,UserPolicies:[
-      {UserId:$private_id,LastKnownName:"PrivateUser",Mode:1,RememberProgress:false,RememberWatched:false,RecordHistory:false},
+      {UserId:$private_id,LastKnownName:"PrivateUser",Mode:3,RememberProgress:false,RememberWatched:false,RecordHistory:false},
       {UserId:$normal_id,LastKnownName:"NormalUser",Mode:0,RememberProgress:true,RememberWatched:true,RecordHistory:true}
     ]}')
 api POST "/Plugins/$plugin_id/Configuration" "$admin_token" "$plugin_configuration" >/dev/null
 status=$(api GET '/PrivatePlayback/Status' "$admin_token")
-jq -e '(.IsActive // .isActive) == true and (.ServerVersion // .serverVersion) == "10.11.11.0"' <<<"$status" >/dev/null \
+jq -e '(.IsActive // .isActive) == true and (.ActivityFilterAvailable // .activityFilterAvailable) == true and (.ServerVersion // .serverVersion) == "12.4.0.0"' <<<"$status" >/dev/null \
     || fail "exact-version enforcement is not active"
 
-non_admin_status=$(curl -sS --noproxy '*' --connect-timeout 3 --max-time 30 -o /dev/null -w '%{http_code}' -H "X-Emby-Token: $private_token_a" "$base_url/PrivatePlayback/Status")
+non_admin_status=$(curl -sS --noproxy '*' --connect-timeout 3 --max-time 30 -o /dev/null -w '%{http_code}' -H "Authorization: MediaBrowser Token=\"$private_token_a\"" "$base_url/PrivatePlayback/Status")
 [[ "$non_admin_status" == "403" ]] || fail "administrative endpoint accepted a normal user"
 page=$(api GET '/web/ConfigurationPage?name=Private%20Playback' "$admin_token")
 grep -q 'privatePlaybackConfigurationPage' <<<"$page" || fail "configuration page was not served"
 pass "administrative API and configuration page are protected and available"
 
+saved_configuration=$(api GET "/Plugins/$plugin_id/Configuration" "$admin_token")
+jq -e '.UserPolicies[0].Mode == "Incognito" or .UserPolicies[0].Mode == 3' <<<"$saved_configuration" >/dev/null \
+    || fail "configured Incognito mode did not round-trip"
 direct_result=$(api POST "/UserItems/$item_id/UserData" "$private_token_a" \
     '{"PlaybackPositionTicks":80000000,"Played":true,"PlayCount":9,"LastPlayedDate":"2026-02-02T00:00:00Z","IsFavorite":true,"Rating":9}')
 assert_private_baseline "$direct_result"
@@ -323,6 +339,16 @@ jq -e \
      and ((.LastPlayedDate // .lastPlayedDate) != null)' \
     <<<"$normal_data" >/dev/null \
     || fail "normal user playback state was not persisted: $(jq -c . <<<"$normal_data")"
+activity=$(api GET '/System/ActivityLog/Entries?Limit=100' "$admin_token")
+jq -e --arg private "$private_id" --arg normal "$normal_id" '
+    [(.Items // .items)[] | select(.Type | test("Playback"))] as $plays
+    | all($plays[]; .UserId != $private)
+      and any($plays[]; .UserId == $normal and .Type == "VideoPlayback")
+      and any($plays[]; .UserId == $normal and .Type == "VideoPlaybackStopped")
+      and any(.Items[]; .UserId == $private and (.Type | test("Authentication|Session")))' \
+    <<<"$activity" >/dev/null || fail "activity isolation or login reporting failed"
+pass "Incognito omits media activity while normal playback and authentication remain recorded"
+
 normal_resume=$(api GET "/UserItems/Resume?UserId=$normal_id&Limit=20" "$normal_token")
 jq -e --arg item "$item_id" 'any((.Items // .items)[]; (.Id // .id) == $item)' <<<"$normal_resume" >/dev/null \
     || fail "normal progress did not appear in Continue Watching"
@@ -356,7 +382,7 @@ jq -e \
      and (.LastPlayedDate // .lastPlayedDate) == null
      and (.IsFavorite // .isFavorite) == true
      and (.Rating // .rating) == 9' \
-    <<<"$private_clean" >/dev/null || fail "cleanup changed unrelated user data"
+    <<<"$private_clean" >/dev/null || fail "cleanup changed unrelated user data: $private_clean"
 private_resume_clean=$(api GET "/UserItems/Resume?UserId=$private_id&Limit=20" "$private_token_a")
 jq -e --arg item "$item_id" 'all((.Items // .items)[]; (.Id // .id) != $item)' <<<"$private_resume_clean" >/dev/null \
     || fail "cleanup left the item in Continue Watching"
@@ -391,6 +417,10 @@ stop_server
 cp "$configuration_file" "$configuration_file.valid"
 printf '<PluginConfiguration><SchemaVersion>' >"$configuration_file"
 start_server
+admin_auth=$(auth IntegrationAdmin admin-pass admin-device-corrupt)
+admin_token=$(jq -er '.AccessToken // .accessToken' <<<"$admin_auth")
+status=$(api GET '/PrivatePlayback/Status' "$admin_token")
+jq -e '.IsActive == false' <<<"$status" >/dev/null || fail "corrupt configuration claims protection"
 private_auth_a=$(auth PrivateUser private-pass private-device-corrupt)
 private_token_a=$(jq -er '.AccessToken // .accessToken' <<<"$private_auth_a")
 api POST "/UserItems/$item_id/UserData" "$private_token_a" '{"PlaybackPositionTicks":33000000,"Played":false,"PlayCount":3}' >/dev/null
@@ -413,7 +443,7 @@ jq -e '(.PlaybackPositionTicks // .playbackPositionTicks) == 33000000 and (.Play
 pass "restoring valid configuration resumes protection without data loss"
 
 stop_server
-grep -q 'Loaded plugin: Private Playback 0.9.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
+grep -q 'Loaded plugin: Private Playback 1.0.0.0' "$test_root/server-console-1.log" || fail "plugin load evidence missing"
 if grep -Eqi 'Private Playback.*(malfunctioned|failed to load|unhandled)' "$test_root"/server-console-*.log; then
     fail "plugin-related startup error found in logs"
 fi

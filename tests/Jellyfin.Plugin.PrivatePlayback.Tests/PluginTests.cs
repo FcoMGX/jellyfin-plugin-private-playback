@@ -1,5 +1,3 @@
-using System.Reflection;
-using System.Diagnostics.CodeAnalysis;
 using Jellyfin.Plugin.PrivatePlayback.Policies;
 using Jellyfin.Plugin.PrivatePlayback.Services;
 using MediaBrowser.Common.Configuration;
@@ -8,6 +6,7 @@ using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 
 namespace Jellyfin.Plugin.PrivatePlayback.Tests;
 
@@ -44,7 +43,7 @@ public sealed class PluginTests
         var status = Assert.IsType<EnforcementStatus>(services.Single(
             descriptor => descriptor.ServiceType == typeof(EnforcementStatus)).ImplementationInstance);
         Assert.False(status.IsActive);
-        Assert.Contains("requires Jellyfin 10.11.11.0", status.Reason, StringComparison.Ordinal);
+        Assert.Contains("requires Jellyfin 12.4.0.0", status.Reason, StringComparison.Ordinal);
         Assert.Single(services, descriptor =>
             descriptor.ServiceType == typeof(IPlaybackDataMaintenance)
             && descriptor.ImplementationType == typeof(UnavailablePlaybackDataMaintenance));
@@ -58,7 +57,7 @@ public sealed class PluginTests
 
         new PluginServiceRegistrator().RegisterServices(
             services,
-            CreateApplicationHost(new Version(10, 11, 11, 0)));
+            CreateApplicationHost(new Version(12, 4, 0, 0)));
 
         Assert.Single(services, descriptor =>
             descriptor.ServiceType == typeof(IUserDataManager)
@@ -69,56 +68,23 @@ public sealed class PluginTests
         Assert.Contains("was not found", status.Reason, StringComparison.Ordinal);
     }
 
-    private static Plugin CreatePlugin()
+    private static PrivatePlaybackPlugin CreatePlugin()
     {
         var uniquePath = Path.Combine(Path.GetTempPath(), $"private-playback-tests-{Guid.NewGuid():N}");
-        var paths = CreateProxy<IApplicationPaths>((method, _) => method.Name switch
-        {
-            "get_PluginsPath" => uniquePath,
-            "get_PluginConfigurationsPath" => uniquePath,
-            _ => DefaultValue(method.ReturnType)
-        });
-        var serializer = CreateProxy<IXmlSerializer>((method, _) => DefaultValue(method.ReturnType));
-        return new Plugin(
+        var paths = Substitute.For<IApplicationPaths>();
+        paths.PluginsPath.Returns(uniquePath);
+        paths.PluginConfigurationsPath.Returns(uniquePath);
+        return new PrivatePlaybackPlugin(
             paths,
-            serializer,
+            Substitute.For<IXmlSerializer>(),
             new PolicyRegistry(),
-            NullLogger<Plugin>.Instance);
+            NullLogger<PrivatePlaybackPlugin>.Instance);
     }
 
     private static IServerApplicationHost CreateApplicationHost(Version version)
-        => CreateProxy<IServerApplicationHost>((method, _) => method.Name switch
-        {
-            "get_ApplicationVersion" => version,
-            _ => DefaultValue(method.ReturnType)
-        });
-
-    private static T CreateProxy<T>(Func<MethodInfo, object?[]?, object?> handler)
-        where T : class
     {
-        var proxy = DispatchProxy.Create<T, TestDispatchProxy>();
-        ((TestDispatchProxy)(object)proxy).Handler = handler;
-        return proxy;
-    }
-
-    private static object? DefaultValue(Type type)
-        => type == typeof(void) || !type.IsValueType
-            ? null
-            : Activator.CreateInstance(type);
-
-    [SuppressMessage(
-        "Performance",
-        "CA1852:Seal internal types",
-        Justification = "DispatchProxy generates a runtime subclass and rejects a sealed proxy base.")]
-    private class TestDispatchProxy : DispatchProxy
-    {
-        public Func<MethodInfo, object?[]?, object?>? Handler { get; set; }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            Assert.NotNull(targetMethod);
-            Assert.NotNull(Handler);
-            return Handler(targetMethod, args);
-        }
+        var host = Substitute.For<IServerApplicationHost>();
+        host.ApplicationVersion.Returns(version);
+        return host;
     }
 }

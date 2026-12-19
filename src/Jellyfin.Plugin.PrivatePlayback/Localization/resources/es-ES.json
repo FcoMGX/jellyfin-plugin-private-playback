@@ -10,7 +10,7 @@
   "UserMissing": "Este ID de usuario guardado ya no existe. Selecciona Normal y guarda para eliminar esta entrada obsoleta.",
   "ModeLabel": "Política de reproducción",
   "ModeNormal": "Comportamiento normal de Jellyfin",
-  "ModePrivate": "Totalmente privada",
+  "ModePrivate": "Historial privado",
   "ModeCustom": "Personalizada",
   "NormalDescription": "Jellyfin guarda normalmente el progreso, el estado visto y el historial de reproducción.",
   "PrivateDescription": "No se modifican el progreso, el estado visto, el número de reproducciones ni la fecha de última reproducción.",
@@ -33,5 +33,8 @@
   "CleanupError": "Ha fallado la operación con los datos de reproducción.",
   "Loading": "Cargando…",
   "LimitationTitle": "Limitación de los clientes",
-  "LimitationText": "Los clientes de Jellyfin pueden seguir mostrando controles de visto. La protección del servidor es la autoridad; este complemento no modifica las aplicaciones cliente."
+  "LimitationText": "Los clientes pueden seguir mostrando el botón de visto. El servidor aplica la política al guardar los cambios.",
+  "ModeIncognito": "Incógnito",
+  "IncognitoDescription": "Conserva sin cambios el historial, el progreso, el estado de visto y las pistas elegidas. Omite las nuevas reproducciones en la actividad del panel. Las sesiones en directo, los registros de diagnóstico y otros complementos pueden mostrar los títulos.",
+  "ChangedElsewhere": "Otra sesión ha cambiado la configuración. Abre de nuevo esta página antes de guardar."
 }

@@ -24,12 +24,12 @@ internal static class ConfigurationValidator
 
         var entries = configuration.UserPolicies
             ?? throw new InvalidDataException("UserPolicies cannot be null.");
-        if (entries.Length > MaximumUserPolicies)
+        if (entries.Count > MaximumUserPolicies)
         {
             throw new InvalidDataException("The configuration contains too many user policies.");
         }
 
-        var result = new Dictionary<Guid, PlaybackPolicy>(entries.Length);
+        var result = new Dictionary<Guid, PlaybackPolicy>(entries.Count);
         foreach (var entry in entries)
         {
             if (entry is null)
@@ -54,6 +54,7 @@ internal static class ConfigurationValidator
 
             var policy = entry.Mode switch
             {
+                PolicyMode.Incognito => PlaybackPolicy.Incognito,
                 PolicyMode.Normal => PlaybackPolicy.Normal,
                 PolicyMode.FullPrivate => PlaybackPolicy.FullPrivate,
                 PolicyMode.Custom => new PlaybackPolicy(

@@ -10,7 +10,7 @@
   "UserMissing": "This saved user ID no longer exists. Select Normal and save to remove this stale entry.",
   "ModeLabel": "Playback policy",
   "ModeNormal": "Normal Jellyfin behaviour",
-  "ModePrivate": "Fully private",
+  "ModePrivate": "Private history",
   "ModeCustom": "Custom",
   "NormalDescription": "Jellyfin stores progress, watched state and playback history normally.",
   "PrivateDescription": "Progress, watched state, play count and last-played date are not changed.",
@@ -33,5 +33,8 @@
   "CleanupError": "The playback-data operation failed.",
   "Loading": "Loading…",
   "LimitationTitle": "Client limitation",
-  "LimitationText": "Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications."
+  "LimitationText": "Jellyfin clients may still display watched controls. Server-side enforcement is authoritative; this plugin does not patch client applications.",
+  "ModeIncognito": "Incognito",
+  "IncognitoDescription": "Keeps playback history, progress, watched status and track choices unchanged. Skips new playback entries in dashboard activity. Live sessions, diagnostic logs and other plugins can still show titles.",
+  "ChangedElsewhere": "Settings changed in another session. Reopen this page before saving."
 }

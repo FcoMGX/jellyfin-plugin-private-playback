@@ -51,6 +51,10 @@ function localize(root, strings) {
 }
 
 function modeDescription(mode, strings) {
+    if (mode === 3) {
+        return strings.IncognitoDescription;
+    }
+
     if (mode === 1) {
         return strings.PrivateDescription;
     }
@@ -68,8 +72,20 @@ function updateMode(card, strings) {
     card.querySelector('[data-name="modeDescription"]').textContent = modeDescription(mode, strings);
 }
 
-function configuredPolicy(configuration, userId) {
-    return (configuration.UserPolicies || []).find(policy => policy.UserId.toLowerCase() === userId.toLowerCase());
+function userKey(id) {
+    return id.replaceAll('-', '').toLowerCase();
+}
+
+function modeValue(value) {
+    const names = ['Normal', 'FullPrivate', 'Custom', 'Incognito'];
+    const index = names.indexOf(value);
+    if (index >= 0) {
+        return String(index);
+    }
+    if (!/^[0-3]$/.test(String(value))) {
+        throw new RangeError('Unknown playback policy');
+    }
+    return String(value);
 }
 
 function createUserCard(view, user, policy, strings, missing) {
@@ -86,8 +102,7 @@ function createUserCard(view, user, policy, strings, missing) {
     modeDescriptionElement.id = `privatePlaybackModeDescription-${idSuffix}`;
     modeSelect.setAttribute('aria-describedby', modeDescriptionElement.id);
     card.querySelector('[data-name="modeLabel"]').htmlFor = modeSelect.id;
-    const mode = policy?.Mode ?? 0;
-    modeSelect.value = String(mode);
+    modeSelect.value = modeValue(policy?.Mode ?? 0);
     card.querySelector('[data-name="rememberProgress"]').checked = policy?.RememberProgress ?? true;
     card.querySelector('[data-name="rememberWatched"]').checked = policy?.RememberWatched ?? true;
     card.querySelector('[data-name="recordHistory"]').checked = policy?.RecordHistory ?? true;
@@ -117,11 +132,14 @@ async function requestJson(url, method, body) {
 
 async function previewCleanup(card, strings) {
     const resultElement = card.querySelector('[data-name="cleanupResult"]');
+    const clear = card.querySelector('[data-name="clear"]');
+    clear.disabled = true;
     resultElement.textContent = strings.Loading;
     try {
         const result = await requestJson(
             `PrivatePlayback/Users/${encodeURIComponent(card.dataset.userId)}/PlaybackData/Preview`,
             'GET');
+        clear.disabled = !(result.AffectedItemCount > 0);
         resultElement.textContent = strings.PreviewResult.replace('{count}', result.AffectedItemCount);
     } catch (error) {
         resultElement.textContent = strings.CleanupError;
@@ -129,11 +147,14 @@ async function previewCleanup(card, strings) {
 }
 
 async function clearPlaybackData(card, strings) {
-    if (!window.confirm(strings.ConfirmPrompt)) {
+    const name = card.querySelector('[data-name="userName"]').textContent;
+    if (!window.confirm(name + '\n\n' + strings.ConfirmPrompt)) {
         return;
     }
 
     const resultElement = card.querySelector('[data-name="cleanupResult"]');
+    const clear = card.querySelector('[data-name="clear"]');
+    clear.disabled = true;
     resultElement.textContent = strings.Loading;
     try {
         const result = await requestJson(
@@ -159,80 +180,89 @@ function readPolicies(view) {
         }));
 }
 
-async function loadPage(view, strings) {
-    Dashboard.showLoadingMsg();
-    try {
-        localize(view, strings);
-        const [configuration, users, status] = await Promise.all([
-            ApiClient.getPluginConfiguration(pluginId),
-            ApiClient.getUsers(),
-            requestJson('PrivatePlayback/Status', 'GET')
-        ]);
-        const container = view.querySelector('#privatePlaybackUsers');
-        container.replaceChildren();
-        const currentIds = new Set(users.map(user => user.Id.toLowerCase()));
-        users.forEach(user => {
-            container.appendChild(createUserCard(
-                view,
-                user,
-                configuredPolicy(configuration, user.Id),
-                strings,
-                false));
-        });
-        (configuration.UserPolicies || [])
-            .filter(policy => !currentIds.has(policy.UserId.toLowerCase()))
-            .forEach(policy => {
-                container.appendChild(createUserCard(
-                    view,
-                    { Id: policy.UserId, Name: policy.LastKnownName || policy.UserId },
-                    policy,
-                    strings,
-                    true));
-            });
-        if (users.length === 0 && (configuration.UserPolicies || []).length === 0) {
-            const empty = document.createElement('p');
-            empty.textContent = strings.NoUsers;
-            container.appendChild(empty);
-        }
-
-        view.querySelector('#privatePlaybackStatus').textContent = status.IsActive
-            ? strings.EnforcementActive
-            : strings.EnforcementInactive;
-        view.querySelector('#privatePlaybackStatusReason').textContent =
-            `${status.Reason} ${strings.ServerVersion}: ${status.ServerVersion}`;
-        view.querySelectorAll('[data-name="cleanup"] button').forEach(button => {
-            button.disabled = !status.IsActive;
-        });
-    } catch (error) {
-        view.querySelector('#privatePlaybackStatus').textContent = strings.LoadError;
-    } finally {
-        Dashboard.hideLoadingMsg();
+function renderUsers(view, users, configuration, status, strings) {
+    const container = view.querySelector('#privatePlaybackUsers');
+    const policies = new Map(configuration.UserPolicies.map(policy => [userKey(policy.UserId), policy]));
+    container.replaceChildren();
+    for (const user of users) {
+        const key = userKey(user.Id);
+        container.appendChild(createUserCard(view, user, policies.get(key), strings, false));
+        policies.delete(key);
+    }
+    for (const policy of policies.values()) {
+        const user = { Id: policy.UserId, Name: policy.LastKnownName || policy.UserId };
+        container.appendChild(createUserCard(view, user, policy, strings, true));
+    }
+    if (container.childElementCount === 0) {
+        container.textContent = strings.NoUsers;
+    }
+    for (const card of container.querySelectorAll('.privatePlaybackUser')) {
+        card.querySelector('[data-name="preview"]').disabled = !status.IsActive || card.dataset.missing === 'true';
+        card.querySelector('option[value="3"]').disabled = !status.ActivityFilterAvailable;
     }
 }
 
 export default function (view) {
+    const form = view.querySelector('#privatePlaybackConfigurationForm');
+    const save = form.querySelector('button[type="submit"]');
+    const message = view.querySelector('#privatePlaybackStatus');
+    const reason = view.querySelector('#privatePlaybackStatusReason');
     let strings;
-    view.querySelector('#privatePlaybackConfigurationForm').addEventListener('submit', async event => {
+    let original;
+
+    form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (save.disabled) {
+            return;
+        }
+        save.disabled = true;
         Dashboard.showLoadingMsg();
         try {
-            const configuration = await ApiClient.getPluginConfiguration(pluginId);
-            configuration.SchemaVersion = 1;
-            configuration.UserPolicies = readPolicies(view);
-            const result = await ApiClient.updatePluginConfiguration(pluginId, configuration);
+            const current = await ApiClient.getPluginConfiguration(pluginId);
+            if (JSON.stringify(current) !== original) {
+                Dashboard.alert(strings.ChangedElsewhere);
+                return;
+            }
+            current.UserPolicies = readPolicies(view);
+            const result = await ApiClient.updatePluginConfiguration(pluginId, current);
             Dashboard.processPluginConfigurationUpdateResult(result);
-        } catch (error) {
+            await refresh();
+        } catch {
+            Dashboard.alert(strings.SaveError);
+            save.disabled = false;
+        } finally {
             Dashboard.hideLoadingMsg();
-            Dashboard.alert(strings?.SaveError || 'Unable to save configuration.');
         }
     });
 
-    view.addEventListener('viewshow', async () => {
+    async function refresh() {
+        save.disabled = true;
+        message.textContent = '';
+        reason.textContent = '';
+        view.querySelector('#privatePlaybackUsers').replaceChildren();
+        Dashboard.showLoadingMsg();
         try {
             strings = await loadStrings();
-            await loadPage(view, strings);
-        } catch (error) {
+            localize(view, strings);
+            const [configuration, users, status] = await Promise.all([
+                ApiClient.getPluginConfiguration(pluginId),
+                ApiClient.getUsers(),
+                requestJson('PrivatePlayback/Status', 'GET')
+            ]);
+            reason.textContent = [status.Reason, strings.ServerVersion, status.ServerVersion].join(' ');
+            message.textContent = status.IsActive ? strings.EnforcementActive : strings.EnforcementInactive;
+            if (configuration.SchemaVersion !== 1 || !status.IsActive) {
+                return;
+            }
+            renderUsers(view, users, configuration, status, strings);
+            original = JSON.stringify(configuration);
+            save.disabled = false;
+        } catch {
+            message.textContent = strings?.LoadError || 'Unable to load Private Playback.';
+        } finally {
             Dashboard.hideLoadingMsg();
         }
-    });
+    }
+
+    view.addEventListener('viewshow', refresh);
 }

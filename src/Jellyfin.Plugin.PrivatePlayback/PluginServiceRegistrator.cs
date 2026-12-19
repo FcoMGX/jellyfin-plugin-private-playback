@@ -1,3 +1,4 @@
+using Jellyfin.Plugin.PrivatePlayback.Services;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Plugins;
@@ -11,7 +12,7 @@ namespace Jellyfin.Plugin.PrivatePlayback;
 public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
 {
     private const string ExpectedImplementationType = "Emby.Server.Implementations.Library.UserDataManager";
-    private static readonly Version ExpectedServerVersion = new(10, 11, 11, 0);
+    private static readonly Version ExpectedServerVersion = new(12, 4, 0, 0);
 
     /// <inheritdoc />
     public void RegisterServices(
@@ -34,7 +35,7 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
         }
 
         var registrations = serviceCollection
-            .Where(descriptor => descriptor.ServiceType == typeof(IUserDataManager))
+            .Where(descriptor => !descriptor.IsKeyedService && descriptor.ServiceType == typeof(IUserDataManager))
             .ToArray();
         if (registrations.Length != 1
             || !IsExpectedCoreRegistration(registrations[0]))
@@ -46,20 +47,60 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             return;
         }
 
+        var activityAvailable = RegisterActivityFilters(serviceCollection);
         var originalRegistration = registrations[0];
         serviceCollection.Remove(originalRegistration);
         serviceCollection.AddSingleton(provider =>
-            new Services.PolicyUserDataManager(
-                (IUserDataManager)CreateOriginal(provider, originalRegistration),
+            new PolicyUserDataManager(
+                (IUserDataManager)ActivatorUtilities.CreateInstance(provider, originalRegistration.ImplementationType!),
                 provider.GetRequiredService<Policies.PolicyRegistry>(),
-                provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Services.PolicyUserDataManager>>()));
+                provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<PolicyUserDataManager>>()));
         serviceCollection.AddSingleton<IUserDataManager>(provider =>
-            provider.GetRequiredService<Services.PolicyUserDataManager>());
-        serviceCollection.AddSingleton<Services.IPlaybackDataMaintenance, Services.PlaybackDataMaintenance>();
-        serviceCollection.AddSingleton(new Services.EnforcementStatus(
-            true,
-            "The exact Jellyfin 10.11.11 user-data service is decorated.",
-            serverVersion.ToString()));
+            provider.GetRequiredService<PolicyUserDataManager>());
+        serviceCollection.AddSingleton<IPlaybackDataMaintenance, PlaybackDataMaintenance>();
+        serviceCollection.AddTransient(provider =>
+        {
+            var active = provider.GetRequiredService<IUserDataManager>() is PolicyUserDataManager;
+            var valid = provider.GetRequiredService<Policies.PolicyRegistry>().IsValid;
+            return new EnforcementStatus(
+                active && valid,
+                GetStatusReason(active, valid, activityAvailable),
+                serverVersion.ToString(),
+                activityAvailable);
+        });
+    }
+
+    internal static string GetStatusReason(bool active, bool valid, bool activityAvailable)
+    {
+        if (!active)
+        {
+            return "Another registration replaced the protected user-data service.";
+        }
+
+        if (!valid)
+        {
+            return "Invalid configuration. Normal Jellyfin behaviour is in effect. Restore a valid configuration.";
+        }
+
+        return activityAvailable
+            ? "Jellyfin user data and Incognito playback activity filters are available."
+            : "User data protection only. Incognito playback activity filtering is unavailable.";
+    }
+
+    private static bool RegisterActivityFilters(IServiceCollection services)
+    {
+        var start = PlaybackActivityFilter<PlaybackStartEventArgs>.FindCoreConsumer(
+            services, "PlaybackStartLogger", ExpectedServerVersion);
+        var stop = PlaybackActivityFilter<PlaybackStopEventArgs>.FindCoreConsumer(
+            services, "PlaybackStopLogger", ExpectedServerVersion);
+        if (start is null || stop is null)
+        {
+            return false;
+        }
+
+        PlaybackActivityFilter<PlaybackStartEventArgs>.Decorate(services, start);
+        PlaybackActivityFilter<PlaybackStopEventArgs>.Decorate(services, stop);
+        return true;
     }
 
     private static bool IsExpectedCoreRegistration(ServiceDescriptor descriptor)
@@ -71,33 +112,13 @@ public sealed class PluginServiceRegistrator : IPluginServiceRegistrator
             && implementationType.Assembly.GetName().Version == ExpectedServerVersion;
     }
 
-    private static object CreateOriginal(
-        IServiceProvider provider,
-        ServiceDescriptor descriptor)
-    {
-        if (descriptor.ImplementationInstance is not null)
-        {
-            return descriptor.ImplementationInstance;
-        }
-
-        if (descriptor.ImplementationFactory is not null)
-        {
-            return descriptor.ImplementationFactory(provider);
-        }
-
-        return ActivatorUtilities.CreateInstance(
-            provider,
-            descriptor.ImplementationType
-                ?? throw new InvalidOperationException("The core registration has no implementation type."));
-    }
-
     private static void RegisterUnavailable(
         IServiceCollection serviceCollection,
         Version serverVersion,
         string reason)
     {
-        serviceCollection.AddSingleton<Services.IPlaybackDataMaintenance, Services.UnavailablePlaybackDataMaintenance>();
-        serviceCollection.AddSingleton(new Services.EnforcementStatus(
+        serviceCollection.AddSingleton<IPlaybackDataMaintenance, UnavailablePlaybackDataMaintenance>();
+        serviceCollection.AddSingleton(new EnforcementStatus(
             false,
             reason,
             serverVersion.ToString()));
