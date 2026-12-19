@@ -10,8 +10,9 @@ description: >
   This is an independent, unofficial community plugin.
 category: "General"
 owner: "FcoMGX"
+imageUrl: "https://raw.githubusercontent.com/FcoMGX/jellyfin-plugin-private-playback/v1.0.0/packaging/private-playback.png"
 artifacts:
   - "Jellyfin.Plugin.PrivatePlayback.dll"
 changelog: >
-  Jellyfin 12.4 support, opt-in Incognito mode, safer configuration,
-  cache-aware cleanup and protection for multi-version playback.
+  Jellyfin 12.4. Incognito mode, watched controls in Jellyfin Web and 14 languages.
+  Disabling progress permanently deletes existing resume positions, including on upgrade.

@@ -94,6 +94,23 @@ public sealed class ResumeCleanupTests
     }
 
     [Fact]
+    public async Task UnavailableItemDoesNotPreventCleanupOfOtherEditions()
+    {
+        var user = TestObjects.User("protected", 1);
+        var item = TestObjects.Video();
+        var missing = Guid.NewGuid();
+        _policies.Publish(new Dictionary<Guid, PlaybackPolicy> { [user.Id] = PlaybackPolicy.FullPrivate });
+        _users.GetUserById(user.Id).Returns(user);
+        _index.Query = _ => [missing, item.Id];
+        _library.GetItemById(missing).Returns(_ => throw new IOException());
+        _library.GetItemById(item.Id).Returns(item);
+        _inner.Seed(user, item, TestObjects.Data(300));
+        await CreateCleanup().StartAsync(CancellationToken.None);
+        Assert.True(_policies.CleanupPending);
+        Assert.Equal(0, _inner.Persisted(user, item).PlaybackPositionTicks);
+    }
+
+    [Fact]
     public async Task ReplacedManagerCannotRunDestructiveCleanup()
     {
         _policies.Publish(new Dictionary<Guid, PlaybackPolicy> { [Guid.NewGuid()] = PlaybackPolicy.Incognito });
